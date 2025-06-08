@@ -1,0 +1,132 @@
+# RedByteAi Configuration File
+# This file defines the configuration for cameras, turntables, and system settings
+
+# System-wide settings
+system:
+  name: "RedByteAi System"
+  logging:
+    level: "INFO"
+    console_output: true
+    file_output: true
+    log_directory: "logs"
+
+# Camera configurations
+cameras:
+  # Discovered AXIS cameras from network scan (updated IPs)
+  axis_p3245:
+    id: "axis_p3245"
+    type: "axis_vapix"
+    ip: "169.254.199.12"
+    port: 80
+    username: "root"
+    password: "a9exegengf73"
+    use_https: false
+    serial: "ACCC8EFD8B57"
+    name: "AXIS P3245-LVE"
+  
+  axis_q6128:
+    id: "axis_q6128"
+    type: "axis_vapix"
+    ip: "169.254.192.239"
+    port: 80
+    username: "root"
+    password: "a9exegengf73"
+    use_https: false
+    serial: "ACCC8EAC2618"
+    name: "AXIS Q6128-E"
+    
+  axis_m3105:
+    id: "axis_m3105"
+    type: "axis_vapix"
+    ip: "169.254.87.65"
+    port: 80
+    username: "root"
+    password: "a9exegengf73"
+    use_https: false
+    serial: "ACCC8EB98EFB"
+    name: "AXIS M3105-L"
+
+  # Alternative authentication test cameras (try different credentials)
+  axis_p3245_alt:
+    id: "axis_p3245_alt"
+    type: "axis_vapix"
+    ip: "169.254.199.12"
+    port: 80
+    username: "admin"
+    password: "admin"
+    use_https: false
+    serial: "ACCC8EFD8B57"
+    name: "AXIS P3245-LVE (alt auth)"
+
+  # Demo cameras for testing (kept as backup)
+  # demo_axis:
+  #   id: "demo_axis"
+  #   type: "axis_vapix"
+  #   ip: "169.254.199.12"
+  #   port: 80
+  #   username: "root"
+  #   password: "a9exegengf73"
+  #   use_https: false
+  
+  # demo_axis2:
+  #   id: "demo_axis2"
+  #   type: "onvif"
+  #   ip: "169.254.192.239"
+  #   port: 80
+  #   username: "root"
+  #   password: "a9exegengf73"
+
+# Turntable configuration (optional)
+turntable:
+  # Uncomment and configure for turntable support
+  # id: "turntable1"
+  # port: "COM3"  # Windows: COM3, Linux: /dev/ttyUSB0, etc.
+  # baud_rate: 115200
+  # steps_per_revolution: 200
+  # gear_ratio: 5.0
+  # max_speed_rpm: 10.0
+
+# Time synchronization settings
+synchronization:
+  method: "ntp"  # Options: ntp, ptp, software
+  ntp_servers:
+    - "pool.ntp.org"
+    - "time.google.com"
+    - "time.cloudflare.com"
+  sync_interval: 300  # seconds
+  tolerance_ms: 10    # milliseconds
+  ptp_domain: 0       # PTP domain number (0-255)
+
+# Workflow and capture settings
+workflows:
+  default_output_directory: "outputs"
+  image_format: "jpeg"
+  image_quality: 95
+  default_360_steps: 36  # Number of steps for 360-degree capture
+  
+  # Default capture settings
+  capture_defaults:
+    still:
+      resolution: [1920, 1080]
+      quality: 95
+    video:
+      resolution: [1920, 1080] 
+      fps: 30
+      format: "h264"
+
+# Discovery settings
+discovery:
+  timeout_seconds: 10
+  auto_add_discovered: false  # Automatically add discovered cameras
+  
+# Network settings
+network:
+  interface: null  # Network interface to use (null for auto)
+  multicast_ttl: 2
+  
+# Advanced settings
+advanced:
+  max_concurrent_operations: 4
+  operation_timeout: 30
+  retry_attempts: 3
+  health_check_interval: 60 

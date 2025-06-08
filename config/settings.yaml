@@ -1,0 +1,79 @@
+# RedByteAi System Configuration
+# This file contains all system-wide settings for RedByteAi
+
+# System Settings
+system:
+  log_level: "INFO"
+  log_file: "logs/redbyte_ai.log"
+  default_output_dir: "output"
+  max_concurrent_operations: 10
+
+# Camera Configurations
+cameras:
+  - id: "main_camera"
+    type: "axis_vapix"
+    ip: "192.168.1.100"
+    port: 80
+    username: "admin"
+    password: "password"
+    default_resolution: [1920, 1080]
+    ptp_capable: false
+    
+  - id: "detail_camera"
+    type: "axis_vapix"
+    ip: "192.168.1.101"
+    port: 80
+    username: "admin" 
+    password: "password"
+    default_resolution: [1920, 1080]
+    ptp_capable: false
+
+  - id: "ptp_camera"
+    type: "allied_vision_ptp"
+    ip: "192.168.1.102"
+    serial_number: "DEV_1234567890"
+    default_resolution: [2048, 1536]
+    ptp_capable: true
+
+# Turntable Configuration
+turntable:
+  id: "main_turntable"
+  type: "serial_stepper"
+  port: "COM3"  # Windows: COM3, Linux: /dev/ttyUSB0
+  baud_rate: 115200
+  steps_per_revolution: 200
+  gear_ratio: 1.0
+  max_speed_rpm: 10.0
+
+# Synchronization Settings
+synchronization:
+  method: "ntp"  # Options: "ntp", "ptp", "software"
+  ntp_server: "pool.ntp.org"
+  ptp_domain: 0
+  sync_timeout_seconds: 60
+  sync_check_interval_seconds: 10
+
+# Default Capture Settings
+capture_defaults:
+  still:
+    format: "jpeg"
+    quality: 95
+    resolution: [1920, 1080]
+  video:
+    format: "mp4"
+    codec: "h264"
+    bitrate: "5M"
+    fps: 30
+
+# Network Discovery Settings
+discovery:
+  onvif:
+    timeout_seconds: 5
+    multicast_address: "239.255.255.250"
+    port: 3702
+  
+# Workflow Settings
+workflows:
+  default_wait_after_rotation_ms: 500
+  default_360_steps: 36  # 10 degrees per step
+  output_filename_pattern: "step_{step:03d}_cam_{camera_id}" 

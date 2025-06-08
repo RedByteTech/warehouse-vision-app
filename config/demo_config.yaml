@@ -1,0 +1,101 @@
+# RedByteAi Demo Configuration File
+# This file defines demo/simulation configuration for testing
+
+# System-wide settings
+system:
+  name: "RedByteAi Demo System"
+  logging:
+    level: "INFO"
+    console_output: true
+    file_output: true
+    log_directory: "logs"
+
+# Demo Camera configurations (simulated)
+cameras:
+  # Simulated AXIS cameras based on discovered devices
+  demo_axis_p3245:
+    id: "demo_axis_p3245"
+    type: "demo"  # Use demo/simulation mode
+    ip: "169.254.199.12"
+    port: 80
+    username: "demo"
+    password: "demo"
+    use_https: false
+    serial: "ACCC8EFD8B57"
+    name: "AXIS P3245-LVE (Demo)"
+    simulation: true
+    
+  demo_axis_q6128:
+    id: "demo_axis_q6128"
+    type: "demo"
+    ip: "169.254.192.239"
+    port: 80
+    username: "demo"
+    password: "demo"
+    use_https: false
+    serial: "ACCC8EAC2618"
+    name: "AXIS Q6128-E (Demo)"
+    simulation: true
+    
+  demo_axis_m3105:
+    id: "demo_axis_m3105"
+    type: "demo"
+    ip: "169.254.87.65"
+    port: 80
+    username: "demo"
+    password: "demo"
+    use_https: false
+    serial: "ACCC8EB98EFB"
+    name: "AXIS M3105-L (Demo)"
+    simulation: true
+
+# Turntable configuration (demo)
+turntable:
+  id: "demo_turntable"
+  port: "DEMO"  # Demo mode
+  baud_rate: 115200
+  steps_per_revolution: 200
+  gear_ratio: 5.0
+  max_speed_rpm: 10.0
+  simulation: true
+
+# Time synchronization settings
+synchronization:
+  method: "software"  # Use software sync for demo
+  sync_interval: 300
+  tolerance_ms: 10
+
+# Workflow and capture settings
+workflows:
+  default_output_directory: "demo_outputs"
+  image_format: "jpeg"
+  image_quality: 95
+  default_360_steps: 36
+  
+  # Demo capture settings
+  capture_defaults:
+    still:
+      resolution: [1920, 1080]
+      quality: 95
+    video:
+      resolution: [1920, 1080] 
+      fps: 30
+      format: "h264"
+
+# Discovery settings
+discovery:
+  timeout_seconds: 5
+  auto_add_discovered: false
+  
+# Network settings
+network:
+  interface: null
+  multicast_ttl: 2
+  
+# Advanced settings
+advanced:
+  max_concurrent_operations: 4
+  operation_timeout: 30
+  retry_attempts: 3
+  health_check_interval: 60
+  demo_mode: true 

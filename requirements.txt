@@ -1,0 +1,58 @@
+# RedByteAi Multi-Camera Control System Dependencies
+
+# Core dependencies
+PyYAML>=6.0
+aiohttp>=3.8.0
+asyncio-mqtt>=0.13.0
+
+# Phase 2: Hardware Abstraction Layer
+pyserial-asyncio>=0.6
+onvif-zeep-async>=4.0.1
+WSDiscovery>=1.2.1
+# Optional discovery dependencies
+zeroconf>=0.47.1
+
+# Phase 5: User Interfaces  
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+click>=8.1.0
+rich>=13.0.0
+psutil>=5.9.0
+pydantic>=2.5.0
+jinja2>=3.1.0
+python-multipart>=0.0.6
+
+# Phase 6: Advanced Features (Optional)
+# Image Processing & Computer Vision
+opencv-python>=4.7.0  # For image processing, background removal
+numpy>=1.24.0  # For numerical operations
+pillow>=9.4.0  # For image manipulation and enhancement
+
+# AI/ML Integration
+scikit-learn>=1.3.0  # For machine learning models
+torch>=2.0.0  # For deep learning (optional)
+torchvision>=0.15.0  # For computer vision models (optional)
+
+# Security & Authentication
+cryptography>=41.0.0  # For encryption and security
+bcrypt>=4.0.0  # For password hashing
+PyJWT>=2.8.0  # For JWT token management
+
+# Performance Optimization  
+# psutil already included above for system monitoring
+
+# Development and testing
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+pytest-mock>=3.10.0
+pytest-cov>=4.0.0
+
+# Optional dependencies
+# Uncomment if needed for specific camera types or features
+# requests>=2.28.0  # For HTTP-based camera APIs
+# opencv-python>=4.7.0  # For image processing
+# numpy>=1.24.0  # For numerical operations
+# pillow>=9.4.0  # For image manipulation
+
+PySide6>=6.5
+asyncqt>=0.8.0 

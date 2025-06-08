@@ -1,0 +1,19 @@
+system:
+  name: "Test System"
+
+cameras:
+  demo_axis:
+    id: "demo_axis"
+    type: "axis_vapix"
+    ip: "169.254.199.12"
+    port: 80
+    username: "root"
+    password: "a9exegengf73"
+  
+  demo_axis2:
+    id: "demo_axis2"
+    type: "onvif"
+    ip: "169.254.192.239"
+    port: 80
+    username: "root"
+    password: "a9exegengf73" 

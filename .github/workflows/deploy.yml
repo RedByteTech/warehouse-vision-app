@@ -1,0 +1,145 @@
+name: Deploy
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to deploy'
+        required: true
+        default: '1.0.0'
+
+jobs:
+  build-executables:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pyinstaller
+        pip install -r requirements.txt
+        
+    - name: Build Windows executable
+      if: matrix.os == 'windows-latest'
+      run: |
+        pyinstaller --onefile --windowed --name "RedByteAi-Camera-Control" --icon=redbyte_ai/ui/assets/icon.ico launcher.py
+        
+    - name: Build Linux executable
+      if: matrix.os == 'ubuntu-latest'
+      run: |
+        pyinstaller --onefile --name "RedByteAi-Camera-Control" launcher.py
+        
+    - name: Build macOS executable
+      if: matrix.os == 'macos-latest'
+      run: |
+        pyinstaller --onefile --windowed --name "RedByteAi-Camera-Control" launcher.py
+        
+    - name: Upload executable artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: executables-${{ matrix.os }}
+        path: dist/
+
+  build-package:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        
+    - name: Install build dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install build wheel twine
+        
+    - name: Build package
+      run: python -m build
+      
+    - name: Check package
+      run: twine check dist/*
+      
+    - name: Upload package artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: python-package
+        path: dist/
+
+  create-release-assets:
+    runs-on: ubuntu-latest
+    needs: [build-executables, build-package]
+    if: github.event_name == 'release'
+    
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v3
+      
+    - name: Create compressed archives
+      run: |
+        # Create archives for each platform
+        cd executables-windows-latest && zip -r ../RedByteAi-Camera-Control-Windows.zip . && cd ..
+        cd executables-ubuntu-latest && tar -czf ../RedByteAi-Camera-Control-Linux.tar.gz . && cd ..
+        cd executables-macos-latest && tar -czf ../RedByteAi-Camera-Control-macOS.tar.gz . && cd ..
+        
+    - name: Upload release assets
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ github.event.release.upload_url }}
+        asset_path: ./RedByteAi-Camera-Control-Windows.zip
+        asset_name: RedByteAi-Camera-Control-Windows.zip
+        asset_content_type: application/zip
+        
+    - name: Upload Linux release asset
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ github.event.release.upload_url }}
+        asset_path: ./RedByteAi-Camera-Control-Linux.tar.gz
+        asset_name: RedByteAi-Camera-Control-Linux.tar.gz
+        asset_content_type: application/gzip
+        
+    - name: Upload macOS release asset
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ github.event.release.upload_url }}
+        asset_path: ./RedByteAi-Camera-Control-macOS.tar.gz
+        asset_name: RedByteAi-Camera-Control-macOS.tar.gz
+        asset_content_type: application/gzip
+
+  publish-package:
+    runs-on: ubuntu-latest
+    needs: [build-package]
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    environment: production
+    
+    steps:
+    - name: Download package artifacts
+      uses: actions/download-artifact@v3
+      with:
+        name: python-package
+        path: dist/
+        
+    - name: Publish to PyPI
+      uses: pypa/gh-action-pypi-publish@v1.8.10
+      with:
+        password: ${{ secrets.PYPI_API_TOKEN }}
+        skip-existing: true 

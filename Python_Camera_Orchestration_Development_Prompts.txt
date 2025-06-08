@@ -1,0 +1,560 @@
+Generating the PhotoRobot System: AI-Assisted Prompts for Python-Based Camera Orchestration
+1. Introduction: Leveraging AI ("Cursor") for PhotoRobot Development
+Purpose of this Report
+This report provides a structured set of expert-level prompts designed to guide an AI coding assistant, such as "Cursor," in the development of the PhotoRobot system. The PhotoRobot system, as conceptualized in the foundational research plan 1, is a Python-based multi-camera control system for synchronized photography and automated video. This document translates the comprehensive research and design specifications detailed in that plan into actionable instructions suitable for AI-assisted code generation, thereby facilitating an efficient and well-architected development process.
+The Role of AI in Complex Software Projects
+Artificial intelligence, particularly in the form of advanced coding assistants, can significantly accelerate the development of complex software systems like PhotoRobot. AI can adeptly handle the generation of boilerplate code, implement well-defined modules based on precise specifications, and assist in translating algorithmic logic into functional programming constructs. However, the successful application of AI in such projects hinges on robust human oversight, clear architectural guidance, and rigorous, iterative testing. This symbiotic relationship aligns with the iterative development methodology and the fallibilist constructivist epistemological approach proposed for PhotoRobot, where initial designs are hypotheses requiring empirical validation.1 The AI serves as a powerful tool to rapidly prototype and implement these hypotheses, while the developer provides the critical thinking, architectural vision, and validation necessary to ensure the final product meets the defined objectives and quality standards. The scientific method, emphasizing experimentation and refinement, remains central to this process, with AI augmenting the speed and efficiency of each iteration.1
+General Principles for Effective Prompting with "Cursor"
+To maximize the effectiveness of an AI coding assistant like "Cursor," prompts must be crafted with care and precision. The following principles are crucial:
+Specificity: Vague or ambiguous prompts will invariably lead to generic or incorrect code. Prompts should be detailed, clearly articulating the desired functionality, data structures, algorithms, and any constraints.
+Context Provision: Briefly explaining the purpose of the code segment within the larger system architecture helps the AI generate more relevant and integrated solutions. Referencing specific design goals or requirements from the PhotoRobot research plan 1 can provide this context.
+Iterative Refinement: It is often more effective to start with higher-level prompts to generate an initial structure and then refine the output with more detailed follow-up prompts. Expect to review, critique, and guide the AI-generated code through several iterations.
+Modularity: Complex tasks should be broken down into smaller, manageable prompts. This approach not only simplifies the task for the AI but also aligns with the modular design philosophy of PhotoRobot and its phased implementation strategy.1
+Explicitly State Constraints and Requirements: Critical constraints such as Python versions, mandatory libraries, error handling expectations, logging requirements, and the chosen concurrency model (e.g., asyncio) must be explicitly stated in the prompts.
+How this Report is Structured
+This report is organized to follow the logical progression of developing the PhotoRobot system. It begins with foundational prompts for project setup and core architecture, then moves to detailed prompts for the Hardware Abstraction Layer (HAL), core control and synchronization logic, application logic for automated workflows, and interface development. Subsequent sections cover prompts for advanced optional features, system robustness through error handling and logging, and strategies for iterative prompting. This structure is intended to provide a clear and systematic guide for leveraging AI in building PhotoRobot from the ground up.
+2. Foundational Prompts: Project Setup & Core Architecture
+Establishing a solid foundation is paramount for any software project, particularly one with the complexity of PhotoRobot. This section outlines prompts for initializing the project structure, configuration management, and the core architectural layers, with a consistent emphasis on the asyncio concurrency model mandated by the system design.1
+2.1. Structuring the PhotoRobot Project Directory
+A well-organized project directory is essential for maintainability, scalability, and collaboration. The proposed structure directly supports the modular architecture outlined for PhotoRobot, which includes distinct layers for hardware abstraction, core control, application logic, and interfaces.1
+Rationale: A clean project structure facilitates navigation, separates concerns, and simplifies the build and deployment process. For a system like PhotoRobot, with its multiple interacting modules, a predefined structure is crucial for managing complexity from the outset.
+Prompt Focus:
+Generate a Python project directory structure for 'PhotoRobot'. The top-level directories should be:
+photorobot/ (for the core library code)
+scripts/ (for CLI tools and utility scripts)
+tests/ (for unit, integration, and system tests)
+docs/ (for system documentation)
+config/ (for configuration files)
+Within the photorobot/ directory, create the following subdirectories:
+hal/ (Hardware Abstraction Layer)
+core/ (Core Control, Synchronization, Device Management)
+logic/ (Application Logic, Workflow Execution)
+iface/ (Interfaces - Python API, CLI backend)
+utils/ (Common utilities, custom exceptions, logging configuration)
+contrib/ (Optional modules for advanced features like background removal)
+Create __init__.py files in photorobot/ and all its subdirectories to mark them as Python packages.Also, create a basic setup.py or pyproject.toml file for project metadata and dependencies.
+2.2. Initializing Core Configuration Management
+Centralized configuration management is vital for flexibility, allowing PhotoRobot to adapt to different hardware setups and environments without code modification. Hardcoding values such as IP addresses or serial ports is brittle and should be avoided.
+Rationale: Storing settings like camera IP addresses, turntable serial port details, API keys, and default operational parameters in an external configuration file allows for easy modification and deployment across various environments.
+Prompt Focus:
+Create a Python module named config_loader.py within the photorobot/utils/ directory.
+This module should be responsible for loading system configurations from a YAML file, for example, config/settings.yaml.
+The module should include:
+A function load_config(config_path: str = 'config/settings.yaml') -> dict that reads the YAML file and returns its content as a dictionary.
+Functions to access specific configuration values with appropriate type checking and the ability to specify default fallback values if a key is missing. For example, get_camera_config(camera_id: str) -> dict, get_turntable_port() -> str, get_default_resolution() -> tuple[int, int].
+An example config/settings.yaml file structure including placeholders for:
+A list of camera configurations (each with IP, type, credentials if needed).
+Turntable serial port and baud rate.
+Default image resolution and format.
+Logging level. Ensure robust error handling for file not found or invalid YAML format.
+2.3. Establishing Main Architectural Layers with asyncio
+The PhotoRobot research plan explicitly recommends asyncio as the primary concurrency model for managing I/O-bound operations, particularly network communication with multiple cameras and other devices.1 It is critical that this asynchronous design is enforced from the very beginning of module creation, especially for I/O-heavy layers like the HAL. Failing to design for asyncio from the start in these layers would inevitably lead to significant refactoring efforts or severe performance bottlenecks as the system scales. Retrofitting asyncio into synchronously designed code is notoriously complex and error-prone. Therefore, prompts must guide the AI to establish async def patterns and utilize asyncio-compatible libraries at the inception of each relevant module. This preempts the AI from generating synchronous code that would later require awkward and potentially flawed adaptation.
+Rationale: Ensuring that all I/O-bound operations are handled asynchronously is fundamental to PhotoRobot's ability to manage multiple devices responsively and efficiently.
+Prompt Focus (Example for initializing the HAL): Create an initial __init__.py file within the photorobot/hal/ directory. In this file, define a conceptual outline or comments for how Hardware Abstraction Layer modules will be structured. Emphasize the following architectural principles:
+Each hardware controller (e.g., for a specific camera model or turntable) will be a separate Python class in its own module (e.g., axis_camera.py, serial_turntable.py).
+All methods within these controller classes that involve hardware interaction (network communication, serial port I/O) MUST be defined as async def methods.
+These methods should utilize asyncio-compatible libraries for their I/O operations (e.g., aiohttp for HTTP requests, pyserial-asyncio for serial communication).
+If a required third-party library for hardware control is synchronous, its calls MUST be wrapped with asyncio.to_thread() to prevent blocking the main asyncio event loop.
+Define a base abstract class (e.g., BaseCamera in base_camera.py) from which specific camera controllers will inherit, ensuring a consistent interface for the core logic. This directive ensures that the AI assistant understands the asynchronous nature required for all subsequent HAL module generation. Similar foundational prompts emphasizing asyncio should be considered for the photorobot/core/ and photorobot/iface/ layers where network or device I/O is prevalent.
+Table 1: Key PhotoRobot Modules & AI Prompt Strategy
+To effectively guide an AI assistant in developing a multifaceted system like PhotoRobot, a high-level map linking conceptual modules to concrete AI prompting strategies is invaluable. The following table provides such an overview, connecting the modules identified in the research plan 1 with their key functionalities, relevant technologies, example prompt focuses, and crucial considerations for AI-assisted generation. This structured summary aids in decomposing the project into manageable parts for the AI, ensuring that core requirements, such as the use of asyncio or specific libraries, are consistently applied.
+
+3. Prompts for Hardware Abstraction Layer (HAL) Modules
+The Hardware Abstraction Layer (HAL) is a cornerstone of the PhotoRobot architecture. Its primary purpose is to decouple the core system logic from the specific details of hardware control, thereby enabling support for a diverse range of cameras and motion control devices without requiring modifications to the upper layers of the software.1 This section details prompts for generating the generic BaseCamera interface and specific controller implementations.
+3.1. Designing the Generic BaseCamera Interface (Abstract Base Class)
+A common, well-defined interface for all camera controllers is fundamental to the HAL's effectiveness. This will be achieved using Python's abc (Abstract Base Class) module.
+Rationale: The BaseCamera interface ensures that all camera controller implementations expose a consistent set of methods, allowing the core control logic to interact with any supported camera in a uniform way. This is crucial for achieving hardware independence and simplifying the addition of new camera models in the future.1
+Prompt Focus:
+Generate a Python abstract base class named BaseCamera in a new file photorobot/hal/base_camera.py.
+This class should inherit from abc.ABC.
+It must define the following abstract methods, all ofwhich should be async def as they will involve I/O operations:
+connect(self, config: dict) -> None: Establishes connection to the camera using provided configuration. Raises CameraConnectionError on failure.
+disconnect(self) -> None: Closes the connection to the camera.
+capture_still(self, settings: dict) -> bytes: Triggers a still image capture with specified settings (e.g., resolution, format). Returns image data as bytes. Raises CameraCaptureError on failure.
+start_video_recording(self, settings: dict) -> None: Starts video recording with specified settings. Raises CameraOperationError on failure.
+stop_video_recording(self) -> str: Stops video recording and returns the path or identifier of the recorded video file/stream. Raises CameraOperationError on failure.
+get_ptz_capabilities(self) -> dict: Returns a dictionary describing the camera's PTZ capabilities (e.g., ranges for pan/tilt/zoom, available speeds). Returns an empty dict if no PTZ.
+set_ptz_position(self, pan: float, tilt: float, zoom: float, speed: float = 0.5) -> None: Moves the camera to the specified absolute PTZ position. speed is normalized (0.0-1.0). Raises CameraPTZError or NotImplementedError.
+get_current_ptz_position(self) -> dict: Returns the current pan, tilt, and zoom values. Raises CameraPTZError or NotImplementedError.
+get_status(self) -> dict: Returns a dictionary with the current status of the camera (e.g., connected, recording, error state, PTP sync status if applicable).
+configure_setting(self, setting_name: str, value: any) -> None: Configures a specific camera setting (e.g., 'exposure_mode', 'white_balance_auto', 'resolution'). Raises CameraParameterError or NotImplementedError.
+Ensure all abstract methods have comprehensive docstrings explaining their purpose, arguments, return values, and potential exceptions. Include type hints for all arguments and return types.Import abc and any necessary typing modules.Define custom exception classes like CameraConnectionError, CameraCaptureError, CameraOperationError, CameraPTZError, CameraParameterError in photorobot/utils/exceptions.py if they don't exist, and import them here.The methods specified cover key functionalities identified in the research plan, such as synchronized photography, PTZ control, and dynamic image parameter configuration.1
+Table 2: Python Library Quick Reference for Prompts
+The PhotoRobot system will leverage several key Python libraries for its diverse functionalities, from asynchronous I/O to image processing and hardware communication.1 The following table serves as a quick reference, providing example AI prompt snippets for common initialization or core tasks with these libraries, particularly highlighting their usage in an asyncio context. This can help in generating idiomatic and correct code, especially when integrating synchronous libraries into PhotoRobot's asynchronous architecture.
+
+3.2. Specific Camera Controller: Axis Cameras (VAPIX & ONVIF)
+Axis network cameras are identified as strong candidates for PhotoRobot due to their robust VAPIX and ONVIF support.1 The sensecam-control library is also mentioned as a potential tool, though its synchronous nature requires careful handling within an asyncio architecture.1 An alternative is to use aiohttp for direct, asynchronous VAPIX communication.
+The choice to recommend asyncio as the primary concurrency model for PhotoRobot deeply influences the structure of the entire codebase. All network-dependent modules, such as those within the HAL responsible for camera communication, must be designed asynchronously from their inception. Attempting to retrofit asynchronous behavior into synchronously designed code is a common pitfall, often leading to complex, error-prone solutions or performance degradation. Therefore, prompts for these modules must consistently enforce the use of async def for methods and await for I/O operations.
+When integrating synchronous libraries like sensecam-control, it's crucial to bridge them correctly with the asynchronous core. sensecam-control provides useful abstractions for Axis cameras but its functions are blocking. Directly calling such functions within an asyncio application would halt the event loop, freezing other concurrent tasks. The standard and recommended Python pattern for this scenario is asyncio.to_thread(), which executes the blocking function in a separate thread managed by the asyncio event loop, thus preserving the responsiveness of the main application. Prompts must explicitly guide the AI to employ this wrapper.
+Rationale: Provide a concrete implementation for Axis cameras, demonstrating how to interface with their VAPIX API for core camera functionalities.
+Prompt Focus (using aiohttp for direct, asynchronous VAPIX control):
+Create a Python class AxisVapixCameraController in a new file photorobot/hal/axis_camera.py.
+This class must inherit from BaseCamera (from photorobot.hal.base_camera).
+Implement all abstract methods defined in BaseCamera.
+For connect(self, config: dict):
+Store camera IP, username, password from config.
+Initialize an aiohttp.ClientSession and store it as an instance variable (e.g., self._session).
+Perform a basic API call to verify connectivity (e.g., get device properties). Raise CameraConnectionError if connection fails.
+For disconnect(self):
+Close the aiohttp.ClientSession if it's open.
+For capture_still(self, settings: dict):
+Construct the VAPIX CGI URL for image capture (e.g., /axis-cgi/jpg/image.cgi or /axis-cgi/bitmap/image.cgi).
+Include parameters from settings in the URL query string (e.g., resolution, compression).
+Use self._session.get() to fetch the image.
+Return the image content as bytes. Handle potential HTTP errors and VAPIX error responses.
+For set_ptz_position(self, pan: float, tilt: float, zoom: float, speed: float):
+Construct the VAPIX CGI URL for PTZ control (e.g., /axis-cgi/com/ptz.cgi).
+Use parameters pan, tilt, zoom, and map speed to the camera's speed parameter.
+Send the command using self._session.get(). Handle errors.
+For get_current_ptz_position(self):
+Use the VAPIX CGI command to query current PTZ position (e.g., /axis-cgi/com/ptz.cgi?query=position).
+Parse the response and return a dictionary {'pan':..., 'tilt':..., 'zoom':...}.
+For configure_setting(self, setting_name: str, value: any):
+Map setting_name to the appropriate VAPIX parameter group and parameter (e.g., ImageSource.I0.Sensor.ExposureMode).
+Construct the VAPIX CGI URL (e.g., /axis-cgi/param.cgi?action=update&PARAMETER=VALUE).
+Send the command.
+For get_status(self):
+Query relevant VAPIX parameters for status information (e.g., connection state, PTP status if applicable via an ACAP app).
+Implement other BaseCamera methods similarly, referring to Axis VAPIX documentation for specific CGI paths and parameters.1
+Ensure all HTTP requests are made using await with the aiohttp.ClientSession.
+Implement robust error handling for HTTP status codes and VAPIX-specific error messages in responses.
+Add logging for VAPIX commands sent and responses received using Python's logging module.
+Prompt Focus (if using sensecam-control, demonstrating the async wrapper pattern):
+Create a Python class AxisSensecamController in photorobot/hal/axis_camera.py, inheriting from BaseCamera.
+This controller will use the synchronous sensecam-control library.
+Import sensecam_control and asyncio.
+In connect(self, config: dict):
+Initialize sensecam_control.Camera(ip=config['ip'], user=config['user'], passwd=config['password']) and store it.
+To verify connection, call a simple synchronous method like self.cam_instance.get_device_info() using await asyncio.to_thread(self.cam_instance.get_device_info). Raise CameraConnectionError on failure.
+For capture_still(self, settings: dict):
+Call self.cam_instance.get_jpeg_request(resolution=settings.get('resolution')) (or similar sensecam-control method) using await asyncio.to_thread(...).
+Return the image bytes.
+For set_ptz_position(self, pan: float, tilt: float, zoom: float, speed: float):
+Call self.cam_instance.absolute_move(pan=pan, tilt=tilt, zoom=zoom, speed=speed_converted_for_sensecam) using await asyncio.to_thread(...).
+Implement all other BaseCamera methods by wrapping the corresponding synchronous sensecam-control library calls with await asyncio.to_thread(library_call, *args, **kwargs).
+Manage camera connection state carefully.
+Ensure proper error handling for exceptions raised by sensecam-control.
+3.3. Specific Camera Controller: Allied Vision Cameras (PTP & GenICam/GigE Vision)
+Allied Vision cameras are particularly noted for their native support for PTP (IEEE 1588), which is crucial if PhotoRobot aims for the highest level of synchronization precision.1 Interfacing with these cameras typically involves using a vendor-specific SDK (like Allied Vision's VimbaPython) or a generic GigE Vision library that supports GenICam for camera control and feature access.
+Rationale: To provide an implementation path for cameras offering superior PTP synchronization capabilities, a core requirement for certain PhotoRobot applications.
+Prompt Focus (Conceptual, assuming a hypothetical asynchronous GigE Vision library async_gige_sdk or wrapping a synchronous one like VimbaPython):
+Create a Python class AlliedVisionPtpCameraController in photorobot/hal/allied_vision_camera.py.
+This class must inherit from BaseCamera.
+Assume usage of a GigE Vision SDK (e.g., VimbaPython, Aravis, or a hypothetical async_gige_sdk).
+If the SDK is synchronous (like VimbaPython), all its blocking calls MUST be wrapped with await asyncio.to_thread(...).
+Implement all abstract methods from BaseCamera.
+For connect(self, config: dict):
+Use the SDK to discover and connect to the camera specified in config (e.g., by IP address or serial number).
+Initialize camera features.
+For capture_still(self, settings: dict):
+Configure acquisition parameters (e.g., exposure, gain) via GenICam features.
+Trigger image acquisition and retrieve the frame buffer.
+Extract image data and potentially the GevTimestampValue (as per 1) for synchronization analysis.
+Return image bytes.
+Crucially, implement PTP-specific methods as part of configure_setting or as dedicated helper methods invoked by it:
+_enable_ptp(self, as_master: bool): Configures the PtpEnable GenICam feature. Sets PtpSlaveOnly accordingly if not master.
+_get_ptp_status(self) -> dict: Queries GenICam features like PtpStatus, PtpClockAccuracy, PtpOffsetFromMaster, and GevTimestampValue (as mentioned in 1, Section IV.A). This might be part of the main get_status() method.
+For get_status(self): Include PTP status information obtained from _get_ptp_status.
+For configure_setting(self, setting_name: str, value: any):
+If setting_name is 'ptp_mode', call _enable_ptp based on value (e.g., 'master', 'slave', 'off').
+Handle other GenICam features for standard camera settings.
+Ensure robust error handling for SDK-specific exceptions.Log key GenICam feature interactions and PTP status changes.This prompt directly addresses the PTP capabilities and specific GenICam attributes highlighted for Allied Vision cameras in the research plan.1
+3.4. Specific Camera Controller: Generic ONVIF Cameras
+ONVIF is an open industry standard for IP-based physical security products, widely supported by many camera manufacturers.1 A generic ONVIF controller would broaden PhotoRobot's compatibility.
+Rationale: To enable PhotoRobot to control a wide range of ONVIF-compliant cameras, leveraging standard protocols for video, PTZ, and device management.
+Prompt Focus:
+Create a Python class GenericOnvifCameraController in photorobot/hal/onvif_camera.py.
+This class must inherit from BaseCamera.
+Use the python-onvif-zeep library for ONVIF communication. Since this library is synchronous, all its calls must be wrapped with await asyncio.to_thread(...).
+Implement all abstract methods from BaseCamera.
+In connect(self, config: dict):
+Initialize the ONVIF camera client: ONVIFCamera(config['ip'], config['port'], config['user'], config['password']).
+Create and store service clients, e.g., media_service = await asyncio.to_thread(self.cam.create_media_service), ptz_service = await asyncio.to_thread(self.cam.create_ptz_service).
+Verify connection by fetching device information.
+For capture_still(self, settings: dict):
+Get a media profile (e.g., the first one from media_service.GetProfiles()).
+Get a snapshot URI using media_service.GetSnapshotUri({'ProfileToken': profile_token}).
+Fetch the image from the snapshot URI using an HTTP client like aiohttp (as ONVIF snapshot URIs are typically HTTP GET requests).
+For set_ptz_position(self, pan: float, tilt: float, zoom: float, speed: float):
+Get a media profile token.
+Use ptz_service.AbsoluteMove({'ProfileToken': profile_token, 'Position': {'PanTilt': {'x': pan, 'y': tilt}, 'Zoom': {'x': zoom}}, 'Speed': {'PanTilt': {'x': speed, 'y': speed}, 'Zoom': {'x': speed}}}). Wrap this call with asyncio.to_thread.
+For get_current_ptz_position(self):
+Use ptz_service.GetStatus({'ProfileToken': profile_token}) to get current PTZ status, then extract position. Wrap with asyncio.to_thread.
+For configure_setting(self, setting_name: str, value: any):
+This can be complex with ONVIF as settings are often part of video source configurations or imaging settings.
+Example: imaging_service.SetImagingSettings({'VideoSourceToken': video_source_token, 'ImagingSettings': {'Brightness': value}}) if setting_name is 'brightness'. Requires careful mapping.
+Implement other methods similarly, consulting ONVIF specifications and python-onvif-zeep documentation.
+3.5. Turntable Controller (Stepper Motor via pyserial or GPIO)
+Automated turntable control is essential for PhotoRobot's 360-degree product photography and videography workflows.1 Communication typically occurs via a serial interface (e.g., USB-to-serial) to a microcontroller (like Arduino or ESP32) that drives the stepper motor, or directly via GPIO pins if using a single-board computer like a Raspberry Pi.1
+The HAL for the turntable should provide a more abstract interface than raw step commands. For instance, methods like rotate_degrees(degrees, speed_rpm) are more user-friendly for the application logic layer than move_steps(steps, pulse_delay). The HAL module itself should handle the translation from these abstract units (degrees, RPM) to the specific motor commands (number of steps, pulses per second). This abstraction simplifies the development of higher-level workflow scripts. Furthermore, for high-quality video and smooth product rotations, implementing acceleration and deceleration ramps (S-curves) within the turntable controller is crucial to avoid jerky starts and stops, as highlighted in the research plan.1
+Rationale: To provide precise, scriptable control over object rotation, a key component for automated capture sequences.
+Prompt Focus (for pyserial with a microcontroller):
+Create a Python class SerialTurntableController in photorobot/hal/turntable_control.py.
+This class will communicate with a microcontroller (e.g., Arduino) over a serial port to control a stepper motor.
+Use the pyserial-asyncio library for asynchronous serial communication (or wrap synchronous pyserial calls in asyncio.to_thread).
+The controller should have the following async def methods:
+connect(self, port: str, baud_rate: int, timeout: float = 1.0):
+Establish serial connection using serial_asyncio.open_serial_connection. Store reader and writer.
+Optionally, send an initialization command and await acknowledgment.
+disconnect(self) -> None: Close the serial connection.
+rotate_degrees(self, degrees: float, speed_rpm: float, direction: str = 'cw') -> None:
+direction can be 'cw' (clockwise) or 'ccw' (counter-clockwise).
+Calculate the number of steps based on degrees and motor's steps_per_revolution.
+Calculate pulses per second (PPS) or delay between steps based on speed_rpm.
+Send a command to the microcontroller (e.g., "ROTATE_DEG:{degrees}:{speed_rpm}:{direction}\n").
+Await acknowledgment or completion signal from the microcontroller.
+move_steps(self, steps: int, speed_pps: int, direction: str = 'cw') -> None:
+Similar to rotate_degrees but takes raw steps and speed in pulses per second.
+Send command (e.g., "MOVE_STEPS:{steps}:{speed_pps}:{direction}\n"). Await ack.
+set_home(self) -> None: Command the turntable to move to a defined home position (if supported by microcontroller firmware).
+get_current_position_degrees(self) -> float: Query the microcontroller for the current position in degrees (if supported).
+stop_motion(self) -> None: Immediately stop any ongoing motion.
+Internal logic should exist (or commands sent to the microcontroller should trigger) for smooth acceleration and deceleration, especially for rotate_degrees. This might involve the microcontroller handling the ramping, or the Python code sending a sequence of finely-tuned move_steps commands.Implement robust command sending and response parsing, including timeouts and error handling for serial communication.Log commands sent and responses received.Assume the microcontroller firmware understands commands like "ROTATE_DEG:...", "MOVE_STEPS:...", "SET_HOME", "GET_POS", "STOP".This prompt structure refers to pyserial and concepts like smooth movement and abstract motion primitives discussed in the research plan.1 The Stepper-Control library on GitHub can serve as an inspiration for the command structure or internal logic.1
+4. Prompts for Core Control and Synchronization Logic
+With the HAL in place, the next layer involves core control functionalities: discovering devices, managing synchronization between cameras, orchestrating simultaneous triggers, and managing multiple device connections. This layer is critical for PhotoRobot's primary capabilities.
+4.1. Network Device Discovery (ONVIF WS-Discovery)
+Automating the discovery of compatible cameras on the network significantly simplifies the setup and configuration process for PhotoRobot users.1 ONVIF WS-Discovery is a standard protocol for this purpose.
+Rationale: To allow PhotoRobot to automatically find ONVIF-compliant cameras on the local network, reducing manual configuration effort.
+Prompt Focus:
+Create a Python module named discovery.py within the photorobot/core/ directory.
+This module should contain an async def discover_onvif_cameras(timeout_seconds: int = 5) -> list[dict] function.
+This function should:
+Use ONVIF WS-Discovery (Web Services Dynamic Discovery) to find ONVIF-compliant devices on the network.
+Consider using a library like wsdiscovery or adapting parts of sensecam-discovery.1
+If the chosen library is synchronous, its discovery process must be run within await asyncio.to_thread(...) to ensure the PhotoRobot application remains non-blocking.
+For each discovered camera, extract and return relevant information in a list of dictionaries. Each dictionary should include at least:
+ip_address: The IP address of the camera.
+xaddrs: The ONVIF service endpoint addresses (typically for device management).
+scopes: ONVIF scopes (often contain make, model, hardware ID).
+Any other useful metadata returned by the discovery process (e.g., MAC address if available).
+The discovery process should honor the timeout_seconds parameter.
+Handle potential network errors or issues during the discovery process gracefully. Log the number of devices found or any errors encountered.
+4.2. Implementing PTP/NTP Client Logic and Status Monitoring
+Precise time synchronization is the heart of PhotoRobot's multi-camera capabilities.1 The system must support PTP for high-precision scenarios and NTP as a more common, albeit less precise, alternative. This involves not just initial configuration but active, ongoing management and monitoring of the synchronization state. Synchronization is not a "set and forget" operation, particularly for PTP, which can be affected by network conditions, master clock stability, and device behavior.1 The system needs to actively manage and monitor synchronization to ensure reliability. Therefore, the prompts should request the creation of dedicated manager classes (AsyncPtpManager, AsyncNtpManager) that encapsulate this continuous management logic, including periodic status checks, comprehensive logging, and event signaling for synchronization state changes. This approach makes the system more robust and aligns with the reliability KPIs defined for PhotoRobot.1
+Rationale: To implement and manage the chosen synchronization protocol (PTP or NTP), ensuring all connected cameras share a consistent time reference for synchronized capture.
+Prompt Focus (PTP Management):
+Create a Python module sync_manager.py in photorobot/core/.
+Within this module, define a class AsyncPtpManager.
+The AsyncPtpManager should:
+Initialize with a list of BaseCamera objects that are PTP-capable (e.g., instances of AlliedVisionPtpCameraController).
+Store an asyncio.Event (e.g., self.ptp_sync_locked_event) to signal overall PTP synchronization status.
+Implement an async def configure_ptp_on_cameras(self, cameras: list, master_ip: str = None, ptp_domain: int = 0) -> None:
+Iterates through the provided cameras.
+For each camera, uses its HAL method (e.g., camera.configure_setting('ptp_mode', 'slave') or camera.configure_setting('ptp_mode', 'master')) to:
+Enable PTP.
+Set to PTP slave mode, listening on the specified ptp_domain.
+If master_ip is None and one camera is designated master, configure that camera as PTP master. (Note: PTP master selection is often handled by BMCA, but explicit configuration might be needed or preferred 1).
+Log configuration attempts and outcomes.
+Implement an async def monitor_ptp_status_continuously(self, cameras: list, interval_seconds: int = 10) -> None:
+This coroutine should run periodically in an asyncio.Task.
+In each iteration, query the PTP status from each camera using its HAL method (e.g., camera.get_status() which should return PTP info like PtpStatus, PtpOffsetFromMaster, PtpClockAccuracy as per 1, Section IV.A).
+Log detailed PTP status for each camera (e.g., state: Master, Slave, Listening; offset from master; clock accuracy).
+Evaluate the overall PTP synchronization health. If all monitored slaves are locked to a master and offsets are within acceptable limits, set self.ptp_sync_locked_event. If sync is lost or degraded, clear the event.
+Handle potential EventPtpSyncLost if cameras can signal this.1
+Implement async def wait_for_ptp_lock(self, timeout_seconds: float = 60.0) -> bool:
+Awaits self.ptp_sync_locked_event.wait() with a timeout. Returns True if locked, False on timeout.
+Include methods to retrieve and interpret frame timestamps (e.g., GevTimestampValue from GigE Vision cameras via HAL) from captured images/frames to allow for empirical validation of synchronization accuracy.
+Provide clear logging regarding PTP network requirements (e.g., need for PTP-aware switches for optimal performance, as noted in 1, Section IV.A).
+Prompt Focus (NTP Management):
+In the same photorobot/core/sync_manager.py module, define a class AsyncNtpManager.
+The AsyncNtpManager should:
+Initialize with a list of BaseCamera objects.
+Implement an async def configure_ntp_on_cameras(self, cameras: list, ntp_server_ip: str) -> None:
+Iterates through the provided cameras.
+Uses each camera's HAL method (e.g., camera.configure_setting('ntp_server', ntp_server_ip) or a specific VAPIX call for Axis cameras via HAL as per 1, Section II.A.3) to set the NTP server.
+Log configuration attempts and outcomes.
+Implement an async def monitor_ntp_status_continuously(self, cameras: list, interval_seconds: int = 30) -> None:
+This coroutine should run periodically in an asyncio.Task.
+In each iteration, query the NTP synchronization status from each camera using its HAL method (e.g., camera.get_status() which should return NTP info like sync status, current server, offset if available).
+Log NTP status for each camera.
+Provide guidance (e.g., through logged messages or documentation strings) on how to estimate synchronization accuracy with NTP, considering factors like network latency and camera NTP client implementation. While millisecond-level accuracy is typical, it's not guaranteed to be sub-millisecond.1
+4.3. Developing Software-Based Synchronized Trigger Mechanisms
+Once cameras are time-synchronized, a mechanism is needed to issue capture commands to all of them as simultaneously as possible.1 asyncio.gather is well-suited for dispatching these commands concurrently.
+Rationale: To initiate image or video capture on multiple cameras at (as close as possible to) the same moment in time, leveraging the underlying PTP/NTP synchronization.
+Prompt Focus:
+Create a module capture_orchestrator.py in photorobot/core/.
+Within this module, define an async def trigger_cameras_simultaneously(cameras: list, capture_settings: dict, capture_type: str = 'still') -> list[any]:
+This function should:
+Take a list of BaseCamera instances (assumed to be connected and synchronized) and a dictionary of capture_settings.
+The capture_type can be 'still' or 'video_start'.
+Prepare a list of awaitables:
+If capture_type is 'still', for each camera, the awaitable is camera.capture_still(capture_settings).
+If capture_type is 'video_start', for each camera, the awaitable is camera.start_video_recording(capture_settings).
+(Consider adding 'video_stop' as another type for synchronized stopping).
+Use asyncio.gather(*awaitables, return_exceptions=True) to execute all capture commands concurrently. return_exceptions=True allows capturing results or exceptions from each task.
+Log the intended trigger time (e.g., asyncio.get_event_loop().time() before gather).
+Iterate through the results from asyncio.gather:
+If an exception occurred for a camera, log it.
+If successful, log the success and any returned data (e.g., image bytes for stills, or just an ack for video start).
+If cameras embed precise hardware timestamps in their image metadata (e.g., GevTimestampValue for PTP-synced GigE Vision cameras 1), these should ideally be accessible via the return value of capture_still or through a subsequent status call, and logged here for later analysis of actual synchronization precision.
+Return the list of results/exceptions from asyncio.gather.
+Consider adding a pre-trigger 'prepare' phase: if cameras support a "prepare for capture" command that reduces latency for the actual trigger, call this concurrently before the main trigger.
+4.4. Managing Multiple Device Connections and States (asyncio)
+PhotoRobot must reliably manage connections to, and monitor the status of, multiple cameras and the turntable concurrently.1 A dedicated DeviceManager can encapsulate this logic. The research plan emphasizes system reliability and robust error handling, including managing camera disconnections.1 A system controlling multiple remote hardware devices is inherently prone to transient connection issues or device failures. Therefore, the DeviceManager should not merely connect and disconnect devices; it must proactively monitor their health. Prompts should request a health check mechanism that can detect issues, log them comprehensively, and potentially attempt recovery actions (like reconnection), aligning with the robustness KPIs and risk mitigation strategies outlined for PhotoRobot.1
+Rationale: To provide a centralized point for managing the lifecycle and operational status of all connected hardware devices, ensuring the system can handle them concurrently and respond to status changes.
+Prompt Focus:
+Create a Python class DeviceManager in a new module device_manager.py within photorobot/core/.
+The DeviceManager should:
+Initialize with an empty dictionary self.devices to store connected device instances, keyed by a unique device ID (e.g., IP address for cameras, serial port for turntable).
+Implement async def connect_device(self, device_hal_instance: BaseCamera | SerialTurntableController, device_id: str, device_config: dict) -> bool:
+Calls the connect method of the provided device_hal_instance with device_config.
+If successful, adds the instance to self.devices with device_id as key. Logs success. Returns True.
+If connection fails, logs the error. Returns False.
+Implement async def disconnect_device(self, device_id: str) -> None:
+Retrieves the device instance by device_id.
+Calls its disconnect method. Removes from self.devices. Logs action.
+Implement async def connect_all_devices(self, device_configurations: list[dict]) -> None:
+Takes a list of device configurations. Each config should specify ID, type (e.g., 'axis_camera', 'turntable'), and HAL-specific connection parameters.
+Instantiates the appropriate HAL controller based on type.
+Calls connect_device for each. Uses asyncio.gather for concurrent connections.
+Implement async def disconnect_all_devices(self) -> None:
+Calls disconnect_device for all devices in self.devices concurrently using asyncio.gather.
+Implement async def get_device(self, device_id: str) -> BaseCamera | SerialTurntableController | None:
+Returns the device instance for the given ID, or None if not found.
+Implement an async def health_check_all_devices(self, attempt_reconnect: bool = False) -> dict[str, dict]:
+This coroutine should iterate through all connected devices in self.devices.
+For each device, call its get_status() HAL method concurrently using asyncio.gather.
+Log the status of each device.
+If a device reports an error state or get_status() fails (e.g., due to disconnection):
+Log the issue.
+If attempt_reconnect is True and the device was previously connected, try to call its connect method again with its stored configuration. Log reconnection attempt and outcome.
+Return a dictionary mapping device IDs to their status dictionaries.
+Consider a background asyncio.Task that runs health_check_all_devices periodically.
+5. Prompts for Application Logic & Automated Workflows
+The Application Logic layer implements the specific, user-facing functionalities of PhotoRobot, orchestrating the HAL and Core Control modules to perform complex automated tasks.1 This includes predefined capture sequences and a scripting engine for custom workflows.
+5.1. Defining and Implementing Specific Capture Sequences (e.g., 360° Product Spin)
+This is where the system's capabilities are combined to deliver tangible value, such as the automated 360-degree product shoot described in the research plan.1
+Rationale: To implement high-level automated workflows that coordinate multiple devices (cameras, turntable) for tasks like multi-angle product photography.
+Prompt Focus:
+Create a Python module workflows.py in photorobot/logic/.
+Within this module, define an async def run_360_product_spin( device_manager: DeviceManager, turntable_id: str, camera_ids: list[str], num_steps: int, degrees_per_step: float, turntable_speed_rpm: float, capture_settings: dict, output_dir: str, ptz_sequence: list[dict] = None, # Optional: list of PTZ commands per step wait_ms_after_rotation: int = 500 ) -> None:
+This asynchronous function should:
+Retrieve the SerialTurntableController instance for turntable_id from device_manager.
+Retrieve BaseCamera instances for each ID in camera_ids from device_manager.
+Ensure output_dir exists, creating it if necessary.
+Log the start of the 360° product spin workflow with all parameters.
+Iterate num_steps times (from 0 to num_steps - 1): a. Log current step number. b. Command the turntable to rotate by degrees_per_step at turntable_speed_rpm using its HAL method (e.g., turntable.rotate_degrees(...)). Await completion. c. If wait_ms_after_rotation > 0, await asyncio.sleep(wait_ms_after_rotation / 1000.0). d. If ptz_sequence is provided and has an entry for the current step and specific cameras: - For each camera in the PTZ command, retrieve its HAL instance. - Asynchronously call camera.set_ptz_position() with the specified pan, tilt, zoom, and speed. Await completion of PTZ movements using asyncio.gather if multiple cameras are moving. e. Trigger the specified cameras simultaneously using the trigger_cameras_simultaneously function from photorobot.core.capture_orchestrator, passing the capture_settings. f. For each successfully captured image (results from trigger_cameras_simultaneously): - Construct a systematic filename (e.g., output_dir / f"step_{current_step:03d}_cam_{camera_id.replace('.', '_')}.jpg"). - Save the image data (bytes) to the file. Log image saving. g. Handle any errors during rotation, PTZ, or capture for a given step, log them, and decide whether to continue or abort the workflow.
+Log the completion of the workflow or any unrecoverable errors. Ensure all I/O operations (turntable movement, camera triggers, PTZ adjustments, file saving) are properly awaited. This prompt directly implements the example 360-degree product shoot functionality, integrating turntable control, synchronized multi-camera capture, and optional PTZ coordination as outlined in the research plan.1
+5.2. Building a Basic Workflow Scripting Engine (Parser and Executor)
+A scripting engine provides a powerful way to define and execute custom automated sequences, significantly enhancing PhotoRobot's flexibility and automation capabilities.1 The design of such an engine should anticipate future needs for more complex workflows. By making the parser and executor data-driven (e.g., dispatching commands based on an 'action' field in a parsed script), it becomes straightforward to add new scriptable actions later. This involves merely adding new command handlers or functions, without requiring modifications to the core executor logic, thus promoting maintainability and aligning with the system's future scalability goals.
+Rationale: To allow users to define custom, complex automation sequences through a simple scripting language or structured data format, rather than hardcoding them in Python.
+Prompt Focus (Parser):
+Create a Python module scripting_parser.py in photorobot/logic/.
+This module will parse workflow scripts.
+Define a simple JSON-based structure for workflow scripts. Each script is a list of action objects. Each action object has an 'action' key (e.g., 'rotate_turntable', 'capture_cameras', 'set_ptz', 'wait', 'loop_start', 'loop_end') and action-specific parameters. Example:json [ {"action": "rotate_turntable", "device_id": "turntable1", "degrees": 10.0, "speed_rpm": 5.0}, {"action": "wait", "milliseconds": 500}, {"action": "capture_cameras", "camera_ids": ["cam1_ip", "cam2_ip"], "settings": {"resolution": "1920x1080"}}, {"action": "set_ptz", "device_id": "cam1_ip", "pan": 10, "tilt": 0, "zoom": 100} ]
+Implement a parser function parse_workflow_script(script_content: str | list[dict]) -> list[dict]:
+If script_content is a string, assume it's a JSON string and parse it.
+If script_content is already a list of dicts, use it directly.
+Validate the structure of the script (e.g., ensure 'action' key exists, check basic parameter types).
+Return the validated list of parsed action dictionaries. Raise InvalidScriptError (custom exception) on parsing or validation failure. Log script parsing success or failure.
+Prompt Focus (Executor):
+Create a Python class WorkflowExecutor in a new module scripting_executor.py within photorobot/logic/.
+The WorkflowExecutor should:
+Initialize with a DeviceManager instance and access to core functions like trigger_cameras_simultaneously.
+Implement an async def execute_workflow(self, parsed_script: list[dict], output_dir: str = "workflow_output") -> None:
+Iterates through the parsed_script (list of action dictionaries).
+For each action dictionary:
+Retrieve the 'action' type.
+Based on the action type, dispatch to a corresponding private async def _handle_action_... method or call relevant functions from photorobot.logic.workflows or directly on HAL objects obtained via DeviceManager.
+Example dispatch:
+If 'action' is 'rotate_turntable': Call turntable.rotate_degrees(...) on the specified turntable HAL object.
+If 'action' is 'capture_cameras': Call trigger_cameras_simultaneously(...) with specified cameras and settings. Save outputs to output_dir.
+If 'action' is 'set_ptz': Call camera.set_ptz_position(...) on the specified camera HAL object.
+If 'action' is 'wait': Call await asyncio.sleep(...).
+Log the execution of each action and its outcome.
+Implement robust error handling for invalid action types or failures during action execution. Decide on error handling strategy (e.g., stop workflow, skip action, retry).
+Ensure output_dir is created for actions that produce files.
+Consider adding support for simple loop constructs (e.g., a 'loop_start' action with a count, and a 'loop_end' action) by managing a simple execution stack or state.
+6. Prompts for Interface Development (API & CLI)
+To make PhotoRobot usable and integrable, well-defined interfaces are necessary. The primary interface for developers and for integration into larger systems will be a Python API. A Command-Line Interface (CLI) will provide accessibility for basic operations and scripting directly from a terminal.1
+6.1. Designing and Generating the Python API for PhotoRobot
+The Python API serves as the main entry point for controlling the PhotoRobot system programmatically. It should be intuitive, well-documented, and expose the system's core functionalities in an easy-to-use manner.
+Rationale: To provide a clean, high-level programmatic interface for controlling PhotoRobot, abstracting away the complexities of the underlying layers for external scripts or applications. This API will effectively serve the role of the "Application Logic Layer" described in the research plan, by exposing user-facing functionalities.1
+Prompt Focus:
+Create a main API class named PhotoRobotAPI in a new file api.py within the photorobot/iface/ directory.
+The PhotoRobotAPI class should:
+In its __init__, initialize instances of DeviceManager, AsyncPtpManager (or AsyncNtpManager, or allow selection), and WorkflowExecutor. It should also handle loading system configuration (e.g., via photorobot.utils.config_loader).
+Expose the following high-level async def methods:
+initialize_system(self, config_path: str = None) -> None: Loads configuration, initializes device manager, and connects to all configured devices. Sets up synchronization manager.
+shutdown_system(self) -> None: Disconnects all devices, stops background tasks (like monitoring), and cleans up resources.
+discover_devices(self, discovery_type: str = 'onvif') -> list[dict]: Calls the relevant discovery function (e.g., discover_onvif_cameras).
+connect_device(self, device_id: str, device_type: str, connection_params: dict) -> bool: Connects a specific device using the DeviceManager.
+disconnect_device(self, device_id: str) -> None: Disconnects a specific device.
+get_device_status(self, device_id: str) -> dict | None: Returns the status of a specific device.
+get_all_devices_status(self) -> dict[str, dict]: Returns status for all connected devices.
+run_workflow_script_from_file(self, script_path: str, output_dir: str = "workflow_output") -> None: Loads, parses, and executes a workflow script from a file.
+run_workflow_script_from_data(self, script_data: list[dict], output_dir: str = "workflow_output") -> None: Executes a workflow script provided as parsed data.
+capture_synchronized_stills(self, camera_ids: list[str], settings: dict, output_dir: str) -> dict: Triggers synchronized still capture on specified cameras and saves images. Returns paths to saved images or error info.
+start_synchronized_video(self, camera_ids: list[str], settings: dict) -> None: Starts synchronized video recording.
+stop_synchronized_video(self, camera_ids: list[str]) -> dict: Stops video recording and returns paths/identifiers.
+control_turntable(self, turntable_id: str, action: str, params: dict) -> None: e.g., action='rotate_degrees', params={'degrees': 30}.
+control_ptz(self, camera_id: str, pan: float, tilt: float, zoom: float, speed: float = 0.5) -> None.
+Ensure all methods are well-documented with clear explanations of parameters, return values, and potential exceptions. Include type hints.
+The API should manage the asyncio event loop internally if it's intended to be called from synchronous code in some contexts, or clearly document that it's designed to be run within an existing asyncio loop. For a library, the latter is often preferred.
+Focus on making the API intuitive and robust for external developers.
+6.2. Creating a Command-Line Interface (CLI) for Basic Operations
+A CLI makes PhotoRobot accessible for users who prefer terminal-based interaction or for simple scripting tasks. Libraries like click or argparse can simplify CLI development.
+Rationale: To provide a user-friendly command-line tool for performing basic PhotoRobot operations, executing workflows, and checking system status without writing Python scripts.
+Prompt Focus:
+In the scripts/ directory, create a Python script named photorobot_cli.py.
+Use the click library (or argparse if preferred) to build the CLI.
+The CLI should instantiate and use the PhotoRobotAPI from photorobot.iface.api.
+Implement the following commands:
+photorobot-cli init [--config <path>]: Initializes the PhotoRobot system using the API's initialize_system method.
+photorobot-cli shutdown: Shuts down the system using shutdown_system.
+photorobot-cli discover: Discovers devices using discover_devices and prints the results in a readable format.
+photorobot-cli status [<device_id_or_all>]: Gets and prints status for a specific device or all devices.
+photorobot-cli run-workflow <script_path.json> [--output-dir <path>]: Executes a workflow script file.
+photorobot-cli capture-now --cameras <cam1_ip,cam2_ip,...> --settings <json_string_or_path_to_json> --output-dir <path>: Performs an immediate synchronized still capture.
+photorobot-cli turntable <turntable_id> rotate --degrees <float> [--speed <rpm>]: Controls the turntable.
+photorobot-cli ptz <camera_id> set --pan <float> --tilt <float> --zoom <float> [--speed <float>]: Controls camera PTZ.
+Since PhotoRobotAPI methods are asynchronous, ensure the CLI commands correctly manage the asyncio event loop. For click, this typically involves defining command functions as async def and using asyncio.run() or integrating with an async click runner if available.Example for a click command:pythonimport asyncioimport clickfrom photorobot.iface.api import PhotoRobotAPI@click.group()def cli():pass # Main CLI group@cli.command()@click.option('--config', default=None, help='Path to config file.')async def init(config):api = PhotoRobotAPI()await api.initialize_system(config_path=config)click.echo("PhotoRobot system initialized.")Add other commands...if name == 'main':# A way to run async click commands; structure may vary based on click version or extensions# For simple cases, each command function can call asyncio.run(api_method(...))# Or, a more structured approach for managing the API instance across commands might be needed.# This part requires careful setup for async click commands.# A common pattern is to make the main entry point async and use asyncio.run(cli()) if click supports it,# or structure commands to create/use the API instance and run its methods.# For instance, a command could be:# @cli.command()# def discover_cmd(): # sync wrapper# api = PhotoRobotAPI() # Assuming API can be init'd sync for CLI context# # or get a shared API instance# asyncio.run(api.initialize_system()) # Ensure system is up# results = asyncio.run(api.discover_devices())# click.echo(results)# cli.add_command(discover_cmd, name="discover")# asyncio.run(cli()) # if the cli itself is async# else: cli()Provide helpful error messages and clear output formatting for all commands.
+The CLI should handle exceptions gracefully, printing user-friendly error messages.
+
+7. Prompts for Advanced Feature Modules (Optional - 1, Section III.E)
+The PhotoRobot research plan identifies several advanced features that could add significant value, such as automated background removal and 360-degree video generation.1 These should be developed as modular extensions, allowing the core system to be completed and validated first. Prompts for these features should emphasize their integration as optional components, possibly within the photorobot.contrib package.
+7.1. Automated Background Removal (e.g., using OpenCV GrabCut or Deep Learning Model)
+Automated background removal is a highly desirable feature for product photography, streamlining post-production workflows.1 Both traditional computer vision techniques and modern deep learning models can be considered. The quality of lighting is an implicit prerequisite for effective automated background removal; well-lit images with clear subject-background separation significantly improve algorithm performance.1
+Rationale: To provide an automated solution for isolating products from their backgrounds in captured images, enhancing their utility for e-commerce and marketing.
+Prompt Focus (using OpenCV GrabCut):
+Create a Python module background_remover.py in photorobot/contrib/.
+Within this module, define an async def remove_background_grabcut( image_bytes: bytes, output_format: str = 'png', rect_percentage: tuple[float, float, float, float] = (0.05, 0.05, 0.90, 0.90) # (x,y,w,h) as percentage of image dims ) -> bytes:
+This function should:
+Load the image from image_bytes using cv2.imdecode().
+Determine the bounding box (rect) for the GrabCut algorithm:
+If rect_percentage is provided, calculate the pixel coordinates of the rectangle based on image dimensions (img_height * y_pct, img_width * x_pct,...).
+(Advanced: Optionally, implement a simple heuristic to automatically estimate a tighter bounding box if rect_percentage yields poor results, e.g., by finding the largest contour, assuming a relatively clean background and centered object. This is a fallback if the percentage-based rect is too loose.)
+Initialize the mask for GrabCut.
+Apply OpenCV's GrabCut algorithm (cv2.grabCut) using the determined rect and a few iterations.1
+Create a final mask where pixels marked as definite foreground or probable foreground are kept.
+Apply this mask to the original image to make the background transparent. This involves creating a 4-channel BGRA image where the alpha channel is derived from the mask.
+Encode the resulting image into the specified output_format (e.g., PNG for transparency) using cv2.imencode(). Return the image bytes.
+Since OpenCV operations are CPU-bound, the entire image processing sequence (decode, grabcut, encode) MUST be run within await asyncio.to_thread(...) to prevent blocking the asyncio event loop.
+Log processing time, parameters used, and success or failure.
+Include docstrings explaining the importance of good lighting and a relatively uncluttered background for optimal GrabCut performance.1
+Prompt Focus (Conceptual, using a Deep Learning model via a library like rembg):
+In the same photorobot/contrib/background_remover.py module, define an alternative function:
+async def remove_background_deeplearning(image_bytes: bytes, output_format: str = 'png', model_name: str = 'u2net') -> bytes:
+This function should:
+Use a library like rembg (which provides pre-trained models for background removal).
+Call the appropriate rembg function (e.g., rembg.remove(image_bytes, session=rembg.new_session(model_name))).
+The rembg processing, being CPU and potentially GPU-bound, MUST be run within await asyncio.to_thread(...).
+If the output from rembg is already in the desired format (e.g., PNG bytes with alpha), return it directly. Otherwise, perform necessary conversion (e.g., if it returns a PIL Image object, convert to bytes).
+Log processing time, model used, and success or failure.
+Note: rembg might require downloading model weights on first use. This should be handled or documented.
+7.2. Generating 360-Degree Video from Image Sequences (e.g., using ffmpeg-python)
+Compiling a sequence of still images captured during a turntable spin into a video file creates an interactive product view, suitable for web embedding or presentations.1 ffmpeg-python provides a convenient wrapper around the powerful FFmpeg multimedia framework.
+Rationale: To automate the creation of 360-degree product videos or interactive image sequences from stills captured during automated turntable workflows.
+Prompt Focus:
+Create a Python module video_generator.py in photorobot/contrib/.
+Within this module, define an async def create_360_video_from_images( image_folder: str, output_video_path: str, fps: int = 30, image_pattern: str = 'step_*.jpg', # e.g., 'step_001_cam_main.jpg' video_format: str = 'mp4', codec: str = 'libx264', add_360_metadata: bool = False ) -> None:
+This function should:
+Use glob.glob or pathlib.Path.glob to find all image files in image_folder matching image_pattern.
+Sort the found image files correctly (e.g., numerically by step number if present in filename). If no images are found, raise an error or log and return.
+Use the ffmpeg-python library 1 to: a. Create an input stream from the image sequence (e.g., ffmpeg.input(f'{image_folder}/{image_pattern_for_ffmpeg}', pattern_type='glob', framerate=fps)). b. Define an output stream to output_video_path with the specified video_format and codec. c. (Optional but recommended) Add options for video quality (e.g., CRF for x264). d. Run the FFmpeg command: stream.output(output_video_path).run().
+The ffmpeg.run() call is blocking and potentially long-running. It MUST be executed using await asyncio.to_thread(ffmpeg_process.run, capture_stdout=True, capture_stderr=True) or by managing FFmpeg as a subprocess using await asyncio.create_subprocess_exec('ffmpeg', *ffmpeg_args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE) and then await process.communicate().
+Log the FFmpeg command executed, and its stdout/stderr output.
+If add_360_metadata is True and video_format is 'mp4':
+After video creation, use ffmpeg again (or a tool like Google's Spatial Media Metadata Injector via subprocess) to inject 360° spherical video metadata. This often involves setting specific metadata tags (e.g., Spherical: true, projection type) as referenced in 1 for YouTube360 compatibility. This step would also need to be run asynchronously.
+Raise an error if FFmpeg command fails. Log success upon completion.
+8. Prompts for System Robustness: Error Handling & Logging
+A production-quality system like PhotoRobot must be resilient. This requires comprehensive error handling to manage unexpected situations gracefully and detailed logging for operational monitoring and troubleshooting.1
+8.1. Implementing Comprehensive Error Handling Across Modules
+Robust error handling is not an afterthought but an integral part of system design. It ensures that PhotoRobot can handle issues like camera disconnections, API errors, or invalid user input without crashing.1 While a generic prompt like "add error handling" is too vague for an AI, providing context from the PhotoRobot plan makes it far more effective. The research plan identifies specific risks such as synchronization failures, API limitations, and hardware incompatibility.1 Prompts should therefore guide the AI to create specific custom exceptions relevant to PhotoRobot's domain (e.g., PtpSyncLostError, VapixCommandError, TurntableCommunicationError). This makes error handling more meaningful, aids in debugging, and allows higher-level modules to react appropriately to different types of errors.
+Rationale: To ensure the system behaves predictably and recovers gracefully from errors, preventing data loss or unexpected termination.
+General Prompt Guidance (to be applied after initial generation of each module):
+Review the generated Python code for the module photorobot/[module_path]/[module_name].py.
+Focus on enhancing its error handling and robustness:
+Identify all I/O operations (e.g., network requests using aiohttp, serial communication with pyserial-asyncio, file access) and calls to external libraries (e.g., sensecam-control, python-onvif-zeep, ffmpeg-python).
+Wrap these operations in appropriate try-except blocks to catch potential exceptions (e.g., aiohttp.ClientError, serial.SerialException, FileNotFoundError, library-specific exceptions).
+Define custom, specific exception classes in photorobot/utils/exceptions.py if they don't already exist. Examples based on PhotoRobot's domain:
+CameraConnectionError(Exception)
+CameraCaptureError(Exception)
+CameraPTZError(Exception)
+CameraParameterError(Exception)
+TurntableConnectionError(Exception)
+TurntableMotionError(Exception)
+SyncManagerError(Exception)
+PtpSyncLostError(SyncManagerError)
+NtpSyncFailedError(SyncManagerError)
+WorkflowError(Exception)
+InvalidScriptError(WorkflowError)
+DeviceNotFoundError(Exception)
+In the except blocks, catch specific exceptions first, then more generic ones.
+When an error is caught:
+Log the error comprehensively using Python's logging module, including contextual information (e.g., device ID, command attempted, parameters).
+Raise one of the custom PhotoRobot exceptions, potentially wrapping the original exception to preserve its traceback (e.g., raise CameraConnectionError(f"Failed to connect to {ip}: {e}") from e). This allows higher-level code to catch and handle PhotoRobot-specific error conditions.
+Ensure that resources (like network connections, file handles, serial ports) are properly closed or released in finally blocks or by using context managers (async with...).
+For functions/methods that are part of an API or are called by other modules, clearly document the custom exceptions they might raise.
+8.2. Setting Up Detailed Logging Mechanisms
+Detailed logging is crucial for diagnosing issues, monitoring system behavior during operation, and understanding performance characteristics.1
+Rationale: To provide a comprehensive record of system events, errors, and key operations, facilitating debugging, auditing, and performance analysis.
+Prompt Focus:
+Create a Python module named logging_config.py in photorobot/utils/.
+This module will configure Python's standard logging module for the entire PhotoRobot application.
+The setup_logging(log_level_str: str = 'INFO', log_file_path: str = None) function within this module should:
+Get the root logger.
+Set the overall logging level (e.g., from log_level_str which can be 'DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'). This can be sourced from the main system configuration.
+Define a standard log message format. This format should include:
+Timestamp (e.g., %(asctime)s)
+Log level name (e.g., %(levelname)s)
+Module name where the log originated (e.g., %(module)s or %(name)s)
+Function name (e.g., %(funcName)s)
+Line number (e.g., %(lineno)d)
+The actual log message (e.g., %(message)s) Example format: "%(asctime)s - %(levelname)s - [%(name)s:%(funcName)s:%(lineno)d] - %(message)s"
+Configure a console handler (logging.StreamHandler):
+Set its formatter to the standard log format.
+Add it to the root logger.
+If log_file_path is provided (e.g., "logs/photorobot.log"):
+Ensure the directory for the log file exists.
+Configure a rotating file handler (logging.handlers.RotatingFileHandler):
+Set its formatter to the standard log format.
+Configure rotation parameters (e.g., maxBytes=10MB, backupCount=5).
+Add it to the root logger.
+This setup_logging function should be called once when the PhotoRobot application starts (e.g., in the PhotoRobotAPI.__init__ or at the beginning of photorobot_cli.py).
+Guidance for AI assistant on using logging within other modules:"In every other PhotoRobot module (e.g., HAL controllers, core managers, logic workflows), ensure that a logger instance is obtained at the module level using logger = logging.getLogger(__name__).Use this logger instance for all log messages:
+logger.debug("Detailed diagnostic message...") for low-level details.
+logger.info("Informational message about an operation...") for routine events.
+logger.warning("Warning about a potential issue or unusual event...")
+logger.error("Error occurred, but application might recover or continue with degraded functionality...") when handling exceptions.
+logger.critical("Critical error, application likely cannot continue...") for severe failures.
+Ensure that critical operations such as camera triggering, PTP/NTP status changes, workflow step execution, device connection/disconnection, and error conditions are logged with sufficient detail, including relevant parameters, device IDs, and outcomes."
+9. Iterative Prompting and Refinement Strategies with "Cursor"
+Effectively using an AI coding assistant like "Cursor" for a project of PhotoRobot's complexity involves more than just submitting a single, large prompt. It requires an iterative approach, breaking down tasks, reviewing generated code, and providing targeted feedback to guide the AI towards the desired outcome. This interactive process aligns well with the phased development and iterative refinement cycles advocated in the PhotoRobot research plan.1
+Breaking Down Complex Tasks
+Large, multifaceted features (e.g., "implement PTP synchronization" or "build the workflow engine") are too broad for a single AI prompt to handle effectively. Such tasks should be decomposed into a series of smaller, more focused prompts. For instance, implementing PTP synchronization could be broken down into:
+Prompts for HAL methods on PTP-capable cameras to enable PTP, set master/slave roles, and query PTP status registers (GenICam attributes).
+Prompts for the AsyncPtpManager class structure, including initialization and methods for configuring PTP on a list of cameras.
+Prompts for the PTP status monitoring coroutine within AsyncPtpManager, detailing how to periodically query status and update an overall sync lock event.
+Prompts for mechanisms to retrieve and log hardware timestamps from captured frames for empirical sync validation.
+Prompts for error handling related to PTP (e.g., sync loss, master failure).
+This modular prompting strategy mirrors the system's modular architecture and allows for incremental development and testing of each sub-component.
+Reviewing and Guiding AI-Generated Code
+AI-generated code should always be considered a starting point, not a final product. Critical review and guidance by the developer are essential. Key aspects to verify include:
+Correctness and Completeness: Does the code correctly implement the functionality requested in the prompt and meet the requirements outlined in the PhotoRobot research plan?1 Are there any missing edge cases or logical flaws?
+Adherence to Architectural Principles: Does the code conform to the established architectural patterns, such as the HAL interface, the use of asyncio, and the separation of concerns?
+asyncio Best Practices: Are async and await used correctly? Are there any unintentionally blocking calls within coroutines? Is asyncio.to_thread() used appropriately for synchronous library calls?
+Error Handling and Logging: Is error handling robust and specific? Are custom exceptions used where appropriate? Is logging comprehensive and informative, providing sufficient context for debugging?
+Code Quality and Readability: Is the code clean, well-commented, and maintainable? Does it follow Python best practices (PEP 8)?
+Testing: Generated code snippets or modules should be tested incrementally. Unit tests should be written for key functionalities.
+Prompt Chaining Example
+An effective interaction pattern involves prompt chaining, where an initial prompt generates a base structure, and subsequent follow-up prompts refine or add specific details.
+Initial Prompt: "Generate the AxisVapixCameraController class inheriting from BaseCamera. Implement the connect and capture_still methods using VAPIX CGI commands. For connect, store camera IP and credentials. For capture_still, use /axis-cgi/jpg/image.cgi."
+AI Generates Initial Code.
+Developer Review & Follow-up Prompt 1 (Enforcing Async and Error Handling): "Review the AxisVapixCameraController. Ensure all VAPIX calls use aiohttp.ClientSession and are made with async def methods and await. Implement robust error handling for HTTP status codes (e.g., raise CameraConnectionError for 401/403, CameraCaptureError for VAPIX errors in response body or non-200 status on capture)."
+AI Refines Code.
+Developer Review & Follow-up Prompt 2 (Adding Logging): "Add detailed logging to AxisVapixCameraController. Log all VAPIX CGI commands sent (URL and parameters, but mask credentials). Log responses received (status code, and response body for errors). Use logging.getLogger(__name__)."
+AI Adds Logging.
+Developer Review & Follow-up Prompt 3 (Implementing a Specific Method with Hypothetical Detail): "Implement the get_status method in AxisVapixCameraController. This method should query a hypothetical VAPIX endpoint /axis-cgi/ptp/status.cgi?action=get to retrieve PTP synchronization status if an Axis PTP ACAP application is running.1 Parse the response (assume XML or plain text) to extract PTP state (e.g., 'Master', 'Slave', 'Freerun') and clock offset. Include this in the status dictionary returned by get_status." This iterative cycle of prompting, generation, review, and refinement allows the developer to steer the AI effectively, leveraging its speed while maintaining control over quality and architectural integrity.
+10. Conclusion: Accelerating PhotoRobot with Guided AI Prompts
+The development of the PhotoRobot system, a sophisticated Python-based multi-camera control platform for synchronized photography and automated video, presents a significant engineering challenge. This report has outlined a comprehensive set of structured, expert-level prompts designed to guide an AI coding assistant, such as "Cursor," through this development process. By translating the detailed research, architectural design, and functional requirements from the PhotoRobot research plan 1 into actionable AI instructions, this approach aims to substantially accelerate development while adhering to sound software engineering principles.
+The prompts provided cover the entire lifecycle of the PhotoRobot project, from establishing the foundational project structure and core asyncio-based architecture, through the implementation of the Hardware Abstraction Layer for diverse cameras and motion control systems, to the development of core synchronization logic, application-level workflow automation, and user interfaces. Furthermore, guidance has been provided for incorporating advanced features and ensuring system robustness through comprehensive error handling and logging.
+A key theme throughout this report has been the critical importance of the human-AI partnership. While AI coding assistants can dramatically improve productivity by generating code for well-defined modules and handling repetitive tasks, they are tools that require expert guidance. The software architect or developer remains central to the process, responsible for:
+Decomposing complex problems into AI-manageable prompts.
+Providing the necessary context and constraints.
+Critically reviewing and validating AI-generated code against system requirements and architectural principles.
+Iteratively refining the output to achieve the desired quality and functionality.
+This interactive and iterative approach, emphasizing human oversight and continuous refinement, directly reflects the "metacognitive practices" and "fallibilist constructivism" highlighted in the PhotoRobot research plan.1 It acknowledges that initial AI outputs are hypotheses to be tested and improved, aligning with a scientific and agile development methodology.
+By leveraging the prompts and strategies detailed herein, the development team can harness the power of AI to more efficiently realize the vision for PhotoRobot. The user of this report is encouraged to begin with the foundational prompts, building the system incrementally and using this document as a consistent guide for interacting with their AI coding assistant. This methodical approach, combining human expertise with AI capabilities, offers a powerful pathway to successfully delivering the innovative PhotoRobot system.
+Works cited
+Python Camera Orchestration Research Plan_.docx
