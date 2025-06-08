@@ -172,4 +172,7 @@ dist/
 config/local_*
 config/dev_*
 *.local.yaml
-*.local.yml 
+*.local.yml
+
+# Embedded repositories
+sensecam-control/ 
