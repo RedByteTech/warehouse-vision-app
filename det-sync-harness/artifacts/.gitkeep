@@ -1,0 +1,2 @@
+# This file ensures the artifacts directory is preserved in version control
+# Test artifacts will be generated here during test execution 
