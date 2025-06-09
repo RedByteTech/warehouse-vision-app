@@ -1,0 +1,27 @@
+# RedByteAi Full Installation
+# All dependencies for complete installation with all features
+
+# Include base requirements
+-r requirements-base.txt
+
+# GUI Interface
+PySide6>=6.5
+asyncqt>=0.8.0
+
+# Web Interface
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+jinja2>=3.1.0
+python-multipart>=0.0.6
+
+# Advanced Image Processing & Computer Vision
+opencv-python>=4.7.0
+
+# AI/ML Integration (Optional - large dependencies)
+scikit-learn>=1.3.0
+# torch>=2.0.0  # Uncomment if needed - large download
+# torchvision>=0.15.0  # Uncomment if needed - large download
+
+# Additional development tools
+# ruff>=0.1.6  # Linting
+# mypy>=1.0.0  # Type checking 

@@ -1,13 +1,21 @@
-import asyncio
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
-    QPushButton, QHeaderView, QLabel
-)
 from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
 from redbyte_ai.core import DeviceManager
+
 
 class DevicesView(QWidget):
     """UI for managing devices."""
+
     def __init__(self, device_manager: DeviceManager):
         super().__init__()
         self.device_manager = device_manager
@@ -36,7 +44,9 @@ class DevicesView(QWidget):
         # Device table
         self.device_table = QTableWidget()
         self.device_table.setColumnCount(5)
-        self.device_table.setHorizontalHeaderLabels(["ID", "Type", "Status", "IP Address", "Details"])
+        self.device_table.setHorizontalHeaderLabels(
+            ["ID", "Type", "Status", "IP Address", "Details"]
+        )
         self.device_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.device_table.setSelectionBehavior(QTableWidget.SelectRows)
         layout.addWidget(self.device_table)
@@ -54,28 +64,30 @@ class DevicesView(QWidget):
     async def refresh_view(self):
         """Asynchronously refresh the device list."""
         status = await self.device_manager.get_system_status()
-        devices = status.get('devices', {})
-        
+        devices = status.get("devices", {})
+
         self.device_table.setRowCount(len(devices))
         for row, (device_id, info) in enumerate(devices.items()):
-            ip = info.get('metadata', {}).get('ip_address', 'N/A')
-            details = info.get('error_message', 'OK')
+            ip = info.get("metadata", {}).get("ip_address", "N/A")
+            details = info.get("error_message", "OK")
 
             self.device_table.setItem(row, 0, QTableWidgetItem(device_id))
-            self.device_table.setItem(row, 1, QTableWidgetItem(info['device_type'].value))
-            self.device_table.setItem(row, 2, QTableWidgetItem(info['status'].value))
+            self.device_table.setItem(
+                row, 1, QTableWidgetItem(info["device_type"].value)
+            )
+            self.device_table.setItem(row, 2, QTableWidgetItem(info["status"].value))
             self.device_table.setItem(row, 3, QTableWidgetItem(ip))
             self.device_table.setItem(row, 4, QTableWidgetItem(details))
 
             # Color code status
             status_item = self.device_table.item(row, 2)
-            if info['status'] == 'connected':
+            if info["status"] == "connected":
                 status_item.setForeground(Qt.green)
-            elif info['status'] == 'error':
+            elif info["status"] == "error":
                 status_item.setForeground(Qt.red)
             else:
                 status_item.setForeground(Qt.yellow)
-    
+
     async def scan_for_devices(self):
         self.scan_button.setText("Scanning...")
         self.scan_button.setEnabled(False)
@@ -106,4 +118,4 @@ class DevicesView(QWidget):
             device_id = self.device_table.item(row.row(), 0).text()
             print(f"Disconnecting from {device_id}...")
             await self.device_manager.disconnect_device(device_id)
-        await self.refresh_view() 
+        await self.refresh_view()

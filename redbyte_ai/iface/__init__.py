@@ -8,54 +8,47 @@ web-based dashboard, and real-time monitoring capabilities.
 Key components:
 - RedByteAiAPI: FastAPI-based REST API server
 - RedByteAiCLI: Rich command-line interface using Click
-- RedByteAiWebInterface: Web-based control dashboard  
+- RedByteAiWebInterface: Web-based control dashboard
 - DashboardManager: Real-time monitoring and WebSocket support
 """
 
 from .api import (
-    RedByteAiAPI,
-    create_api_server,
-    run_api_server,
+    ApiResponse,
+    BatchJobRequest,
+    CameraConfig,
+    CaptureRequest,
     # Pydantic models
     DeviceInfo,
-    CameraConfig,
-    TurntableConfig,
-    CaptureRequest,
     MotionRequest,
-    WorkflowRequest,
-    TemplateWorkflowRequest,
-    BatchJobRequest,
+    RedByteAiAPI,
     SystemStatus,
-    ApiResponse
+    TemplateWorkflowRequest,
+    TurntableConfig,
+    WorkflowRequest,
+    create_api_server,
+    run_api_server,
 )
-
-from .cli import (
-    RedByteAiCLI,
-    get_cli,
-    # Click command groups (for external extension)
-    redbyte_ai as cli_app
+from .cli import RedByteAiCLI, get_cli
+from .cli import redbyte_ai as cli_app  # Click command groups (for external extension)
+from .dashboard import (
+    DashboardManager,
+    DashboardUpdate,
+    DeviceMetrics,
+    RealTimeMonitor,
+    # Data models
+    SystemMetrics,
+    WorkflowMetrics,
 )
-
 from .web_interface import (
     RedByteAiWebInterface,
     create_web_interface,
-    run_web_interface
-)
-
-from .dashboard import (
-    RealTimeMonitor,
-    DashboardManager,
-    # Data models
-    SystemMetrics,
-    DeviceMetrics,
-    WorkflowMetrics,
-    DashboardUpdate
+    run_web_interface,
 )
 
 __all__ = [
     # API Components
     "RedByteAiAPI",
-    "create_api_server", 
+    "create_api_server",
     "run_api_server",
     "DeviceInfo",
     "CameraConfig",
@@ -67,22 +60,19 @@ __all__ = [
     "BatchJobRequest",
     "SystemStatus",
     "ApiResponse",
-    
     # CLI Components
     "RedByteAiCLI",
     "get_cli",
     "cli_app",
-    
     # Web Interface Components
     "RedByteAiWebInterface",
     "create_web_interface",
     "run_web_interface",
-    
     # Dashboard Components
     "RealTimeMonitor",
     "DashboardManager",
     "SystemMetrics",
-    "DeviceMetrics", 
+    "DeviceMetrics",
     "WorkflowMetrics",
-    "DashboardUpdate"
-] 
+    "DashboardUpdate",
+]

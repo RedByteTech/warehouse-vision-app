@@ -1,42 +1,53 @@
-import sys
 import asyncio
-from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QStackedWidget, QLabel, QStatusBar
-)
+import sys
+
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPalette, QColor
+from PySide6.QtGui import QColor, QPalette
+from PySide6.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QMainWindow,
+    QStackedWidget,
+    QStatusBar,
+    QVBoxLayout,
+    QWidget,
+)
 
 from redbyte_ai.core import DeviceManager
-from redbyte_ai.utils.config_loader import ConfigLoader
+
 from .views.devices_view import DevicesView
+
 
 class MainWindow(QMainWindow):
     def __init__(self, config_loader=None):
         """
         Initialize the main window.
-        
+
         Args:
             config_loader: Optional ConfigLoader instance for configuration
         """
         super().__init__()
-        
+
         # Initialize UI components
         self.setWindowTitle("RedByteAi - Camera Control System")
         self.resize(1200, 800)
-        
+
         # Set up configuration
         self._config_loader = config_loader
         if self._config_loader is None:
             from ..utils.config_loader import ConfigLoader
+
             self._config_loader = ConfigLoader()
-        
+
         # Load configuration if not already loaded
         self._config_loader.load_config()
-        
+
         # Set up device manager and other components
         self._setup_device_manager()
         self._setup_ui()
-        
+
         # Initialize devices
         self._initialize_devices_async()
 
@@ -75,7 +86,9 @@ class MainWindow(QMainWindow):
 
         # Sidebar navigation
         self.sidebar = QListWidget()
-        self.sidebar.addItems(["Dashboard", "Devices", "Workflows", "Batch", "Settings"])
+        self.sidebar.addItems(
+            ["Dashboard", "Devices", "Workflows", "Batch", "Settings"]
+        )
         self.sidebar.setFixedWidth(180)
         self.sidebar.setCurrentRow(0)
         main_layout.addWidget(self.sidebar)
@@ -123,14 +136,16 @@ class MainWindow(QMainWindow):
         # TODO: Connect backend logic for each page
         # Example: self._init_dashboard(), self._init_devices(), etc.
 
+
 if __name__ == "__main__":
     from asyncqt import QEventLoop
+
     app = QApplication(sys.argv)
     loop = QEventLoop(app)
     asyncio.set_event_loop(loop)
-    
+
     window = MainWindow()
     window.show()
-    
+
     with loop:
-        loop.run_forever() 
+        loop.run_forever()

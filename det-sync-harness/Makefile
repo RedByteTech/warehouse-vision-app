@@ -14,16 +14,27 @@ YELLOW := \033[1;33m
 RED := \033[0;31m
 NC := \033[0m # No Color
 
-.PHONY: help env clean test ptp-baseline test-jitter test-onvif setup-netns teardown-netns lint type-check
+.PHONY: help env clean test ptp-baseline test-jitter test-onvif setup-netns teardown-netns lint type-check check-docker
 
 help: ## Show this help message
 	@echo "$(GREEN)Deterministic Sync Test Harness - Local Development$(NC)"
 	@echo ""
 	@echo "$(YELLOW)Prerequisites:$(NC)"
 	@echo "  sudo apt-get install linuxptp iproute2 tcpdump python3-venv"
+	@echo "  OR for Docker targets: Docker Engine 20.10+ with Compose plugin"
 	@echo ""
 	@echo "$(YELLOW)Available targets:$(NC)"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(GREEN)%-15s$(NC) %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(GREEN)%-20s$(NC) %s\n", $$1, $$2}'
+
+check-docker: ## Verify Docker and Compose are available
+	@echo "$(GREEN)Checking Docker prerequisites...$(NC)"
+	@command -v docker >/dev/null 2>&1 || \
+		{ echo "$(RED)🚫 Docker not found. See docs/local-setup.md for installation.$(NC)"; exit 1; }
+	@docker compose version >/dev/null 2>&1 || \
+		{ echo "$(RED)🚫 Docker Compose plugin missing. Install with: apt install docker-compose-plugin$(NC)"; exit 1; }
+	@docker info >/dev/null 2>&1 || \
+		{ echo "$(RED)🚫 Docker daemon not running. Start with: sudo systemctl start docker$(NC)"; exit 1; }
+	@echo "$(GREEN)✅ Docker and Compose are ready!$(NC)"
 
 env: $(VENV_DIR)/bin/activate ## Create Python virtual environment and install dependencies
 	@echo "$(GREEN)Setting up Python environment...$(NC)"
@@ -110,6 +121,30 @@ test-onvif: env $(ARTIFACTS_DIR) ## Run ONVIF datetime validation tests
 		|| (echo "$(RED)ONVIF tests failed! Check $(ARTIFACTS_DIR)/onvif-results.xml$(NC)" && exit 1)
 	@echo "$(GREEN)ONVIF tests completed!$(NC)"
 
+# Docker-based targets (require Docker)
+docker-build: check-docker ## Build all Docker images for the test harness
+	@echo "$(GREEN)Building Docker images...$(NC)"
+	@docker compose build --parallel
+	@echo "$(GREEN)Docker images built successfully!$(NC)"
+
+docker-test-baseline: check-docker $(ARTIFACTS_DIR) ## Run PTP baseline tests in Docker
+	@echo "$(GREEN)Running Docker-based PTP baseline tests...$(NC)"
+	@docker compose run --rm test-runner \
+		python -m pytest tests/test_ptp_baseline.py -v \
+		--junitxml=/artifacts/docker-baseline-results.xml
+	@echo "$(GREEN)Docker baseline tests completed!$(NC)"
+
+docker-test-full: check-docker $(ARTIFACTS_DIR) ## Run complete test suite in Docker
+	@echo "$(GREEN)Running complete Docker test suite...$(NC)"
+	@docker compose up -d ptp-grandmaster ptp-slave onvif-camera network-sim
+	@sleep 30  # Allow services to initialize
+	@docker compose run --rm test-runner \
+		python -m pytest tests/ -v \
+		--junitxml=/artifacts/docker-full-results.xml \
+		--cov=. --cov-report=html:/artifacts/docker-coverage
+	@docker compose down -v
+	@echo "$(GREEN)Docker test suite completed!$(NC)"
+
 test: env test-deps $(ARTIFACTS_DIR) ## Run complete test suite with reports
 	@echo "$(GREEN)Running complete test suite...$(NC)"
 	@$(MAKE) lint
@@ -138,10 +173,30 @@ ci-local: ## Simulate CI environment locally (without containers)
 	@$(MAKE) test
 	@echo "$(GREEN)CI simulation completed! This matches what runs in GitHub Actions.$(NC)"
 
+ci-docker: check-docker ## Simulate full CI environment with Docker
+	@echo "$(GREEN)Simulating full CI environment with Docker...$(NC)"
+	@$(MAKE) docker-build
+	@$(MAKE) docker-test-full
+	@echo "$(GREEN)Docker CI simulation completed!$(NC)"
+
 install-system-deps: ## Install system dependencies (Ubuntu/Debian)
 	@echo "$(GREEN)Installing system dependencies...$(NC)"
 	@sudo apt-get update
 	@sudo apt-get install -y linuxptp iproute2 tcpdump python3-venv python3-pip
 	@echo "$(GREEN)System dependencies installed!$(NC)"
+
+install-docker-ubuntu: ## Install Docker on Ubuntu/Debian (requires sudo)
+	@echo "$(GREEN)Installing Docker on Ubuntu/Debian...$(NC)"
+	@sudo apt-get remove docker docker-engine docker.io containerd runc 2>/dev/null || true
+	@sudo apt-get update
+	@sudo apt-get install -y ca-certificates curl gnupg lsb-release
+	@sudo install -m 0755 -d /etc/apt/keyrings
+	@curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+	@echo "deb [arch=$$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $$(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+	@sudo apt-get update
+	@sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+	@sudo usermod -aG docker $$USER
+	@echo "$(YELLOW)⚠️  Please log out and back in for Docker group membership to take effect$(NC)"
+	@echo "$(GREEN)Docker installation completed!$(NC)"
 
 .DEFAULT_GOAL := help 

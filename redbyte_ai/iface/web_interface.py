@@ -6,42 +6,39 @@ rendering and static files, offering an interactive HTML dashboard for
 RedByteAi system control and monitoring.
 """
 
-import asyncio
-import json
 import logging
-import time
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Optional
 
-from fastapi import FastAPI, Request, WebSocket
+from fastapi import Request
+from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse, JSONResponse
-from jinja2 import Environment, BaseLoader
+from jinja2 import BaseLoader, Environment
 
-from .api import RedByteAiAPI
 from ..utils.config_loader import ConfigLoader
+from .api import RedByteAiAPI
 
 logger = logging.getLogger(__name__)
+
 
 class RedByteAiWebInterface:
     """
     RedByteAi Web-based Control Interface.
-    
+
     Provides an interactive web dashboard for RedByteAi system control,
     monitoring, and configuration management.
     """
-    
+
     def __init__(
         self,
         config_loader: ConfigLoader,
         host: str = "0.0.0.0",
         port: int = 8000,
-        debug: bool = False
+        debug: bool = False,
     ):
         """
         Initialize RedByteAi Web Interface.
-        
+
         Args:
             config_loader: Configuration loader instance
             host: Host address to bind to
@@ -53,17 +50,17 @@ class RedByteAiWebInterface:
         self.host = host
         self.port = port
         self.debug = debug
-        
+
         # Create API instance
         self.api = RedByteAiAPI(config_loader, host, port, debug)
-        
+
         # Setup web interface
         self._setup_web_interface()
-    
+
     def _setup_web_interface(self) -> None:
         """Setup web interface routes and templates."""
         app = self.api.app
-        
+
         # Setup templates
         template_dir = Path(__file__).parent / "templates"
         if template_dir.exists():
@@ -71,65 +68,83 @@ class RedByteAiWebInterface:
         else:
             # Create in-memory templates if directory doesn't exist
             templates = self._create_inline_templates()
-        
+
         # Web interface routes
         @app.get("/dashboard", response_class=HTMLResponse)
         async def dashboard(request: Request):
             """Main dashboard page."""
-            return templates.TemplateResponse("dashboard.html", {
-                "request": request,
-                "title": "RedByteAi Dashboard",
-                "api_base": f"http://{self.host}:{self.port}/api"
-            })
-        
+            return templates.TemplateResponse(
+                "dashboard.html",
+                {
+                    "request": request,
+                    "title": "RedByteAi Dashboard",
+                    "api_base": f"http://{self.host}:{self.port}/api",
+                },
+            )
+
         @app.get("/devices", response_class=HTMLResponse)
         async def devices_page(request: Request):
             """Device management page."""
-            return templates.TemplateResponse("devices.html", {
-                "request": request,
-                "title": "Device Management",
-                "api_base": f"http://{self.host}:{self.port}/api"
-            })
-        
+            return templates.TemplateResponse(
+                "devices.html",
+                {
+                    "request": request,
+                    "title": "Device Management",
+                    "api_base": f"http://{self.host}:{self.port}/api",
+                },
+            )
+
         @app.get("/capture", response_class=HTMLResponse)
         async def capture_page(request: Request):
             """Capture operations page."""
-            return templates.TemplateResponse("capture.html", {
-                "request": request,
-                "title": "Capture Operations",
-                "api_base": f"http://{self.host}:{self.port}/api"
-            })
-        
+            return templates.TemplateResponse(
+                "capture.html",
+                {
+                    "request": request,
+                    "title": "Capture Operations",
+                    "api_base": f"http://{self.host}:{self.port}/api",
+                },
+            )
+
         @app.get("/workflows", response_class=HTMLResponse)
         async def workflows_page(request: Request):
             """Workflow management page."""
-            return templates.TemplateResponse("workflows.html", {
-                "request": request,
-                "title": "Workflow Management",
-                "api_base": f"http://{self.host}:{self.port}/api"
-            })
-        
+            return templates.TemplateResponse(
+                "workflows.html",
+                {
+                    "request": request,
+                    "title": "Workflow Management",
+                    "api_base": f"http://{self.host}:{self.port}/api",
+                },
+            )
+
         @app.get("/batch", response_class=HTMLResponse)
         async def batch_page(request: Request):
             """Batch processing page."""
-            return templates.TemplateResponse("batch.html", {
-                "request": request,
-                "title": "Batch Processing",
-                "api_base": f"http://{self.host}:{self.port}/api"
-            })
-        
+            return templates.TemplateResponse(
+                "batch.html",
+                {
+                    "request": request,
+                    "title": "Batch Processing",
+                    "api_base": f"http://{self.host}:{self.port}/api",
+                },
+            )
+
         @app.get("/config", response_class=HTMLResponse)
         async def config_page(request: Request):
             """Configuration management page."""
-            return templates.TemplateResponse("config.html", {
-                "request": request,
-                "title": "Configuration",
-                "api_base": f"http://{self.host}:{self.port}/api"
-            })
-    
+            return templates.TemplateResponse(
+                "config.html",
+                {
+                    "request": request,
+                    "title": "Configuration",
+                    "api_base": f"http://{self.host}:{self.port}/api",
+                },
+            )
+
     def _create_inline_templates(self) -> Jinja2Templates:
         """Create templates using in-memory strings."""
-        
+
         # Base template
         base_template = """
 <!DOCTYPE html>
@@ -249,7 +264,7 @@ class RedByteAiWebInterface:
 </body>
 </html>
         """
-        
+
         # Dashboard template
         dashboard_template = """
 {% extends "base.html" %}
@@ -445,7 +460,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 {% endblock %}
         """
-        
+
         # Devices template
         devices_template = """
 {% extends "base.html" %}
@@ -708,7 +723,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 {% endblock %}
         """
-        
+
         # Create templates dictionary
         templates_dict = {
             "base.html": base_template,
@@ -717,60 +732,61 @@ document.addEventListener('DOMContentLoaded', function() {
             "capture.html": "{% extends 'base.html' %}{% block content %}<h1>Capture Operations</h1><p>Capture interface coming soon...</p>{% endblock %}",
             "workflows.html": "{% extends 'base.html' %}{% block content %}<h1>Workflow Management</h1><p>Workflow interface coming soon...</p>{% endblock %}",
             "batch.html": "{% extends 'base.html' %}{% block content %}<h1>Batch Processing</h1><p>Batch interface coming soon...</p>{% endblock %}",
-            "config.html": "{% extends 'base.html' %}{% block content %}<h1>Configuration</h1><p>Configuration interface coming soon...</p>{% endblock %}"
+            "config.html": "{% extends 'base.html' %}{% block content %}<h1>Configuration</h1><p>Configuration interface coming soon...</p>{% endblock %}",
         }
-        
+
         class MemoryLoader(BaseLoader):
             def __init__(self, templates_dict):
                 self.templates = templates_dict
-            
+
             def get_source(self, environment, template):
                 if template in self.templates:
                     source = self.templates[template]
                     return source, None, lambda: True
                 raise Exception(f"Template {template} not found")
-        
+
         env = Environment(loader=MemoryLoader(templates_dict))
-        
+
         class InlineTemplates:
             def __init__(self, env):
                 self.env = env
-            
+
             def TemplateResponse(self, name, context):
                 template = self.env.get_template(name)
                 content = template.render(context)
                 return HTMLResponse(content)
-        
+
         return InlineTemplates(env)
-    
+
     async def start(self) -> None:
         """Start the web interface server."""
         await self.api.start()
-    
+
     async def stop(self) -> None:
         """Stop the web interface server."""
         await self.api.stop()
-    
+
     def run(self) -> None:
         """Run the web interface server."""
         self.api.run()
+
 
 # Convenience functions
 def create_web_interface(
     config_path: Optional[str] = None,
     host: str = "0.0.0.0",
     port: int = 8000,
-    debug: bool = False
+    debug: bool = False,
 ) -> RedByteAiWebInterface:
     """
     Create RedByteAi Web Interface instance.
-    
+
     Args:
         config_path: Path to configuration file
         host: Host address to bind to
         port: Port to bind to
         debug: Enable debug mode
-    
+
     Returns:
         RedByteAi Web Interface instance
     """
@@ -779,18 +795,19 @@ def create_web_interface(
         config_loader.load_config(config_path)
     else:
         config_loader.reset_to_defaults()
-    
+
     return RedByteAiWebInterface(config_loader, host, port, debug)
+
 
 async def run_web_interface(
     config_path: Optional[str] = None,
     host: str = "0.0.0.0",
     port: int = 8000,
-    debug: bool = False
+    debug: bool = False,
 ) -> None:
     """
     Run RedByteAi Web Interface.
-    
+
     Args:
         config_path: Path to configuration file
         host: Host address to bind to
@@ -798,9 +815,9 @@ async def run_web_interface(
         debug: Enable debug mode
     """
     web_interface = create_web_interface(config_path, host, port, debug)
-    
+
     try:
         await web_interface.start()
         web_interface.run()
     finally:
-        await web_interface.stop() 
+        await web_interface.stop()

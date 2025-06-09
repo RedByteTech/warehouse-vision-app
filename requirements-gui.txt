@@ -1,0 +1,12 @@
+# RedByteAi GUI Dependencies
+# Additional requirements for Qt-based GUI interface
+
+# Include base requirements
+-r requirements-base.txt
+
+# Qt Framework
+PySide6>=6.5
+asyncqt>=0.8.0
+
+# Additional GUI-specific packages
+# (Add any future GUI-specific dependencies here) 

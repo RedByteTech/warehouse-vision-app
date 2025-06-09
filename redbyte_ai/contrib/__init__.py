@@ -12,104 +12,96 @@ Dependencies for advanced features are optional and will gracefully degrade if n
 
 Usage:
     from photorobot.contrib import image_processing, ai_ml, security, performance
-    
+
     # Image processing
     processor = image_processing.ImageProcessor()
     result = await processor.process_image(image_data, settings)
-    
+
     # AI/ML intelligence
     ai_controller = ai_ml.IntelligentController()
     quality_result = await ai_controller.analyze_capture_quality(image_data)
-    
+
     # Security management
     security_manager = security.create_security_manager()
     user = await security_manager.authenticate_user(username, password)
-    
+
     # Performance optimization
     optimizer = performance.create_performance_optimizer()
     await optimizer.start()
 """
 
 # Image Processing & Computer Vision
-from . import image_processing
-from .image_processing import (
-    ImageProcessor,
-    BackgroundRemovalMethod,
-    ProcessingSettings,
-    QualityAssessment,
-    ProcessingResult,
-    remove_background,
-    assess_image_quality,
-    enhance_image
-)
-
 # AI/ML Integration
-from . import ai_ml
+# Security & Authentication
+# Performance Optimization
+from . import ai_ml, image_processing, performance, security
 from .ai_ml import (
+    AIDecision,
+    AnomalyDetector,
+    DecisionType,
+    IntelligenceResult,
     IntelligentController,
     QualityClassifier,
-    AnomalyDetector,
     WorkflowOptimizer,
-    DecisionType,
-    AIDecision,
-    IntelligenceResult,
     analyze_image_quality,
+    create_quality_training_data,
     monitor_system,
-    create_quality_training_data
 )
-
-# Security & Authentication
-from . import security
-from .security import (
-    SecurityManager,
-    User,
-    ApiKey,
-    Session,
-    UserRole,
-    PermissionLevel,
-    SecurityPolicy,
-    PasswordManager,
-    CryptoManager,
-    JWTManager,
-    create_security_manager,
-    generate_secure_key,
-    hash_api_key
+from .image_processing import (
+    BackgroundRemovalMethod,
+    ImageProcessor,
+    ProcessingResult,
+    ProcessingSettings,
+    QualityAssessment,
+    assess_image_quality,
+    enhance_image,
+    remove_background,
 )
-
-# Performance Optimization
-from . import performance
 from .performance import (
-    PerformanceOptimizer,
-    IntelligentCache,
-    ResourcePool,
-    PerformanceProfiler,
     AsyncTaskQueue,
     CacheStrategy,
+    IntelligentCache,
     OptimizationLevel,
     PerformanceMetrics,
+    PerformanceOptimizer,
+    PerformanceProfiler,
+    ResourcePool,
     create_performance_optimizer,
+    get_global_profiler,
     memory_efficient,
     profile,
-    get_global_profiler
+)
+from .security import (
+    ApiKey,
+    CryptoManager,
+    JWTManager,
+    PasswordManager,
+    PermissionLevel,
+    SecurityManager,
+    SecurityPolicy,
+    Session,
+    User,
+    UserRole,
+    create_security_manager,
+    generate_secure_key,
+    hash_api_key,
 )
 
 __all__ = [
     # Module imports
     "image_processing",
-    "ai_ml", 
+    "ai_ml",
     "security",
     "performance",
-    
     # Image Processing exports
     "ImageProcessor",
     "BackgroundRemovalMethod",
     "ProcessingSettings",
-    "QualityAssessment", 
+    "QualityAssessment",
     "ProcessingResult",
     "remove_background",
     "assess_image_quality",
     "enhance_image",
-    
     # AI/ML exports
     "IntelligentController",
     "QualityClassifier",
@@ -121,11 +113,10 @@ __all__ = [
     "analyze_image_quality",
     "monitor_system",
     "create_quality_training_data",
-    
     # Security exports
     "SecurityManager",
     "User",
-    "ApiKey", 
+    "ApiKey",
     "Session",
     "UserRole",
     "PermissionLevel",
@@ -136,7 +127,6 @@ __all__ = [
     "create_security_manager",
     "generate_secure_key",
     "hash_api_key",
-    
     # Performance exports
     "PerformanceOptimizer",
     "IntelligentCache",
@@ -144,10 +134,10 @@ __all__ = [
     "PerformanceProfiler",
     "AsyncTaskQueue",
     "CacheStrategy",
-    "OptimizationLevel", 
+    "OptimizationLevel",
     "PerformanceMetrics",
     "create_performance_optimizer",
     "memory_efficient",
     "profile",
-    "get_global_profiler"
-] 
+    "get_global_profiler",
+]

@@ -11,14 +11,14 @@ Key principles:
 - Consistent interface through abstract base classes
 """
 
-from .base_camera import BaseCamera
 from .axis_camera import AxisVapixCameraController
+from .base_camera import BaseCamera
 from .onvif_camera import OnvifCameraController
 from .turntable_control import SerialTurntableController
 
 __all__ = [
     "BaseCamera",
-    "AxisVapixCameraController", 
+    "AxisVapixCameraController",
     "OnvifCameraController",
-    "SerialTurntableController"
-] 
+    "SerialTurntableController",
+]

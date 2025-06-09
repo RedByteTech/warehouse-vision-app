@@ -5,6 +5,8 @@ A comprehensive system for orchestrating multiple cameras, turntables, and other
 for automated product photography, 360-degree spins, and synchronized multi-camera capture.
 """
 
+from typing import List
+
 __version__ = "0.1.0"
 __author__ = "RedByteAi Development Team"
 __description__ = "Multi-camera orchestration system for synchronized photography"
@@ -12,4 +14,4 @@ __description__ = "Multi-camera orchestration system for synchronized photograph
 # Core imports for easy access (will be added as modules are implemented)
 # from .iface.api import RedByteAiAPI  # Phase 5
 
-__all__ = [] 
+__all__: List[str] = []
