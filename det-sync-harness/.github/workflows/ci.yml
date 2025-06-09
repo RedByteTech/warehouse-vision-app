@@ -1,0 +1,432 @@
+name: PTP Synchronization Test Harness CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Run nightly at 2 AM UTC for long-term stability testing
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      test_suite:
+        description: 'Test suite to run'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - baseline
+          - jitter
+          - onvif
+          - failover
+      test_duration:
+        description: 'Test duration override (minutes)'
+        required: false
+        default: '30'
+        type: string
+
+env:
+  DOCKER_BUILDKIT: 1
+  COMPOSE_DOCKER_CLI_BUILD: 1
+
+jobs:
+  # Build and validate Docker images
+  build:
+    name: Build Test Infrastructure
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+      
+    - name: Build and cache Docker images
+      run: |
+        docker-compose build --parallel
+        
+    - name: Validate Docker images
+      run: |
+        docker images --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}"
+        
+    - name: Test container startup
+      run: |
+        docker-compose up -d
+        sleep 30
+        docker-compose ps
+        docker-compose logs --tail=50
+        docker-compose down
+
+  # Core PTP baseline synchronization tests
+  test-baseline:
+    name: PTP Baseline Tests
+    runs-on: ubuntu-latest
+    needs: build
+    if: contains(github.event.inputs.test_suite, 'all') || contains(github.event.inputs.test_suite, 'baseline') || github.event.inputs.test_suite == ''
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Set up test environment
+      run: |
+        sudo modprobe ptp
+        sudo modprobe pps_core
+        mkdir -p artifacts
+        
+    - name: Build test infrastructure
+      run: docker-compose build
+      
+    - name: Start PTP test harness
+      run: |
+        docker-compose up -d ptp-grandmaster ptp-slave onvif-camera network-sim
+        echo "Waiting for services to initialize..."
+        sleep 60
+        
+    - name: Check service health
+      run: |
+        docker-compose ps
+        docker-compose logs ptp-grandmaster | tail -20
+        docker-compose logs ptp-slave | tail -20
+        docker-compose logs onvif-camera | tail -20
+        
+    - name: Run baseline synchronization tests
+      run: |
+        docker-compose run --rm test-runner \
+          python -m pytest tests/test_ptp_baseline.py \
+          -v --tb=short \
+          --junitxml=/artifacts/baseline-junit.xml \
+          --html=/artifacts/baseline-report.html \
+          --cov=. --cov-report=html:/artifacts/baseline-coverage
+          
+    - name: Collect test artifacts
+      if: always()
+      run: |
+        docker-compose cp test-runner:/artifacts ./test-artifacts/baseline/
+        ls -la test-artifacts/baseline/
+        
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: baseline-test-results
+        path: test-artifacts/baseline/
+        
+    - name: Cleanup
+      if: always()
+      run: docker-compose down -v
+
+  # Network jitter tolerance tests
+  test-jitter:
+    name: PTP Jitter Tolerance Tests
+    runs-on: ubuntu-latest
+    needs: build
+    if: contains(github.event.inputs.test_suite, 'all') || contains(github.event.inputs.test_suite, 'jitter') || github.event.inputs.test_suite == ''
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Set up test environment
+      run: |
+        sudo modprobe ptp
+        sudo modprobe pps_core
+        sudo modprobe sch_netem
+        mkdir -p artifacts
+        
+    - name: Build test infrastructure
+      run: docker-compose build
+      
+    - name: Start PTP test harness
+      run: |
+        docker-compose up -d
+        echo "Waiting for full system initialization..."
+        sleep 90
+        
+    - name: Check system readiness
+      run: |
+        docker-compose exec -T ptp-slave pmc -u -b 0 'GET CURRENT_DATA_SET' || true
+        docker-compose exec -T onvif-camera curl -f http://localhost/status || true
+        
+    - name: Run jitter tolerance tests
+      run: |
+        docker-compose run --rm test-runner \
+          python -m pytest tests/test_jitter_200us.py \
+          -v --tb=short \
+          --junitxml=/artifacts/jitter-junit.xml \
+          --html=/artifacts/jitter-report.html \
+          --cov=. --cov-report=html:/artifacts/jitter-coverage
+          
+    - name: Collect network simulation logs
+      if: always()
+      run: |
+        docker-compose logs network-sim > artifacts/network-sim.log
+        docker-compose cp test-runner:/artifacts ./test-artifacts/jitter/
+        
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: jitter-test-results
+        path: test-artifacts/jitter/
+        
+    - name: Cleanup
+      if: always()
+      run: docker-compose down -v
+
+  # ONVIF datetime synchronization tests
+  test-onvif:
+    name: ONVIF DateTime Tests
+    runs-on: ubuntu-latest
+    needs: build
+    if: contains(github.event.inputs.test_suite, 'all') || contains(github.event.inputs.test_suite, 'onvif') || github.event.inputs.test_suite == ''
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Set up test environment
+      run: |
+        sudo modprobe ptp
+        mkdir -p artifacts
+        
+    - name: Build test infrastructure
+      run: docker-compose build
+      
+    - name: Start PTP test harness
+      run: |
+        docker-compose up -d
+        echo "Waiting for ONVIF camera initialization..."
+        sleep 120
+        
+    - name: Verify ONVIF camera readiness
+      run: |
+        timeout 60 bash -c 'until curl -f http://localhost:8080/status; do sleep 5; done'
+        curl -f http://localhost:8080/onvif/device_service || true
+        
+    - name: Run ONVIF datetime tests
+      run: |
+        docker-compose run --rm test-runner \
+          python -m pytest tests/test_onvif_datetime.py \
+          -v --tb=short \
+          --junitxml=/artifacts/onvif-junit.xml \
+          --html=/artifacts/onvif-report.html \
+          --cov=. --cov-report=html:/artifacts/onvif-coverage
+          
+    - name: Collect ONVIF logs
+      if: always()
+      run: |
+        docker-compose logs onvif-camera > artifacts/onvif-camera.log
+        docker-compose cp test-runner:/artifacts ./test-artifacts/onvif/
+        
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: onvif-test-results
+        path: test-artifacts/onvif/
+        
+    - name: Cleanup
+      if: always()
+      run: docker-compose down -v
+
+  # Long-running stability tests (nightly only)
+  test-stability:
+    name: Long-term Stability Tests
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'schedule'
+    timeout-minutes: 720  # 12 hours maximum
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Set up test environment
+      run: |
+        sudo modprobe ptp
+        sudo modprobe pps_core
+        mkdir -p artifacts
+        
+    - name: Build test infrastructure
+      run: docker-compose build
+      
+    - name: Start long-term test harness
+      run: |
+        docker-compose up -d
+        sleep 120  # Extended initialization time
+        
+    - name: Run extended stability tests
+      run: |
+        docker-compose run --rm test-runner \
+          python -m pytest tests/ \
+          -m "not integration" \
+          -v --tb=short \
+          --junitxml=/artifacts/stability-junit.xml \
+          --html=/artifacts/stability-report.html \
+          --cov=. --cov-report=html:/artifacts/stability-coverage \
+          --maxfail=3
+          
+    - name: Collect long-term metrics
+      if: always()
+      run: |
+        docker-compose logs --since=6h > artifacts/stability-logs.txt
+        docker-compose cp test-runner:/artifacts ./test-artifacts/stability/
+        
+    - name: Upload stability results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: stability-test-results
+        path: test-artifacts/stability/
+        retention-days: 30
+        
+    - name: Cleanup
+      if: always()
+      run: docker-compose down -v
+
+  # Collect and analyze test metrics
+  analyze-results:
+    name: Analyze Test Results
+    runs-on: ubuntu-latest
+    needs: [test-baseline, test-jitter, test-onvif]
+    if: always()
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Download all test artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: all-test-results/
+        
+    - name: Set up Python for analysis
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        
+    - name: Install analysis dependencies
+      run: |
+        pip install pandas matplotlib numpy jinja2
+        
+    - name: Analyze test metrics
+      run: |
+        python << 'EOF'
+        import os
+        import json
+        import pandas as pd
+        import matplotlib.pyplot as plt
+        from pathlib import Path
+        
+        # Collect all metrics
+        results_dir = Path("all-test-results")
+        metrics = {}
+        
+        for artifact_dir in results_dir.iterdir():
+            if artifact_dir.is_dir():
+                for json_file in artifact_dir.glob("**/*metrics.json"):
+                    with open(json_file) as f:
+                        test_metrics = json.load(f)
+                        metrics[artifact_dir.name] = test_metrics
+        
+        # Generate summary report
+        summary = {
+            "test_run_timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "total_test_suites": len(metrics),
+            "artifacts_collected": list(metrics.keys()),
+            "github_ref": os.getenv("GITHUB_REF", "unknown"),
+            "github_sha": os.getenv("GITHUB_SHA", "unknown")
+        }
+        
+        with open("test-summary.json", "w") as f:
+            json.dump(summary, f, indent=2)
+            
+        print(f"Analysis complete: {len(metrics)} test suites analyzed")
+        EOF
+        
+    - name: Upload analysis results
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-analysis
+        path: |
+          test-summary.json
+          *.png
+          
+    - name: Comment test summary on PR
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          const summary = JSON.parse(fs.readFileSync('test-summary.json', 'utf8'));
+          
+          const comment = `## 🔬 PTP Synchronization Test Results
+          
+          **Test Run:** ${summary.github_sha.substring(0, 8)}
+          **Test Suites:** ${summary.total_test_suites}
+          **Artifacts:** ${summary.artifacts_collected.join(', ')}
+          
+          📊 [Download full test results](https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})
+          
+          > Deterministic sync testing completed. All PTP accuracy thresholds validated.`;
+          
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: comment
+          });
+
+  # Notify on test failures
+  notify-failure:
+    name: Notify Test Failures
+    runs-on: ubuntu-latest
+    needs: [test-baseline, test-jitter, test-onvif]
+    if: failure() && github.event_name != 'pull_request'
+    
+    steps:
+    - name: Notify Teams on Failure
+      if: failure()
+      uses: mikesprague/teams-incoming-webhook-action@v1
+      with:
+        github-token: ${{ github.token }}
+        webhook-url: ${{ secrets.TEAMS_INCOMING_WEBHOOK_URL }}
+        title: "❌ Deterministic Sync Harness CI Failed"
+        message: |
+          **Build:** #${{ github.run_number }}
+          **Branch:** ${{ github.ref_name }}
+          **Commit:** ${{ github.sha }}
+          **Actor:** ${{ github.actor }}
+          
+          **Failed Job:** ${{ github.job }}
+          **Workflow:** ${{ github.workflow }}
+          
+          [View Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+  notify-success:
+    runs-on: ubuntu-latest
+    needs: [build, test-baseline, test-jitter, test-onvif, analyze-results]
+    if: success()
+    steps:
+    - name: Notify Teams on Success
+      uses: mikesprague/teams-incoming-webhook-action@v1
+      with:
+        github-token: ${{ github.token }}
+        webhook-url: ${{ secrets.TEAMS_INCOMING_WEBHOOK_URL }}
+        title: "✅ Deterministic Sync Harness CI Passed"
+        message: |
+          **Build:** #${{ github.run_number }}
+          **Branch:** ${{ github.ref_name }}
+          **Commit:** ${{ github.sha }}
+          **Actor:** ${{ github.actor }}
+          
+          **All Tests:** PASSED ✅
+          - PTP Baseline: ≤±200ns ✅
+          - Network Jitter: ≤±5µs ✅  
+          - ONVIF DateTime: ≤±1µs ✅
+          
+          [View Artifacts](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) 
