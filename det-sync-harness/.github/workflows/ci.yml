@@ -389,19 +389,44 @@ jobs:
     if: failure() && github.event_name != 'pull_request'
     
     steps:
-    - name: Send Slack notification
-      uses: 8398a7/action-slack@v3
+    - name: Notify Teams on Failure
+      if: failure()
+      uses: mikesprague/teams-incoming-webhook-action@v1
       with:
-        status: failure
-        channel: '#dev-video-sync'
-        text: |
-          🚨 PTP Synchronization Test Failure
+        github-token: ${{ github.token }}
+        webhook-url: ${{ secrets.TEAMS_INCOMING_WEBHOOK_URL }}
+        title: "❌ Deterministic Sync Harness CI Failed"
+        message: |
+          **Build:** #${{ github.run_number }}
+          **Branch:** ${{ github.ref_name }}
+          **Commit:** ${{ github.sha }}
+          **Actor:** ${{ github.actor }}
           
-          Repository: ${{ github.repository }}
-          Branch: ${{ github.ref }}
-          Commit: ${{ github.sha }}
+          **Failed Job:** ${{ github.job }}
+          **Workflow:** ${{ github.workflow }}
           
-          Failed tests detected in deterministic sync harness.
-          Please review test artifacts and address synchronization issues.
-      env:
-        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }} 
+          [View Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+  notify-success:
+    runs-on: ubuntu-latest
+    needs: [build, test-baseline, test-jitter, test-onvif, analyze-results]
+    if: success()
+    steps:
+    - name: Notify Teams on Success
+      uses: mikesprague/teams-incoming-webhook-action@v1
+      with:
+        github-token: ${{ github.token }}
+        webhook-url: ${{ secrets.TEAMS_INCOMING_WEBHOOK_URL }}
+        title: "✅ Deterministic Sync Harness CI Passed"
+        message: |
+          **Build:** #${{ github.run_number }}
+          **Branch:** ${{ github.ref_name }}
+          **Commit:** ${{ github.sha }}
+          **Actor:** ${{ github.actor }}
+          
+          **All Tests:** PASSED ✅
+          - PTP Baseline: ≤±200ns ✅
+          - Network Jitter: ≤±5µs ✅  
+          - ONVIF DateTime: ≤±1µs ✅
+          
+          [View Artifacts](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) 
