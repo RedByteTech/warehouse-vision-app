@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePilot</title>
+  <style>
+    :root { --bg: #0f1117; --card: #1a1d27; --accent: #6c8cff; --text: #e8eaed; --muted: #9aa0a6; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    select, input, textarea, button {
+      width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333;
+      background: #12151c; color: var(--text); font-size: 1rem; margin-bottom: 12px;
+    }
+    button { background: var(--accent); border: none; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #333; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .quick { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quick button { width: auto; flex: 1 1 calc(50% - 4px); margin: 0; padding: 14px 8px; font-size: 0.9rem; }
+    pre { background: #12151c; padding: 12px; border-radius: 8px; overflow: auto; font-size: 0.75rem; max-height: 240px; }
+    .status { font-size: 0.85rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <h1>PhonePilot</h1>
+  <p class="sub">AI mobile control — Android via ADB</p>
+
+  <div class="card">
+    <label>Device</label>
+    <select id="deviceSelect"><option value="">Discovering…</option></select>
+    <div class="row">
+      <button onclick="discover()">Refresh</button>
+      <button class="secondary" onclick="connectSelected()">Connect</button>
+    </div>
+    <p class="status" id="status">Not connected</p>
+  </div>
+
+  <div class="card">
+    <label>AI command</label>
+    <textarea id="instruction" rows="2" placeholder="e.g. open chrome, swipe up, tap center"></textarea>
+    <button onclick="runAI()">Run with AI</button>
+    <div class="quick" style="margin-top:12px">
+      <button class="secondary" onclick="quick('go home')">Home</button>
+      <button class="secondary" onclick="quick('go back')">Back</button>
+      <button class="secondary" onclick="quick('swipe up')">Swipe Up</button>
+      <button class="secondary" onclick="quick('take screenshot')">Screenshot</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Result</label>
+    <pre id="output">Ready.</pre>
+  </div>
+
+  <script>
+    let connectedId = null;
+    const out = document.getElementById('output');
+    const status = document.getElementById('status');
+    const sel = document.getElementById('deviceSelect');
+
+    async function api(path, method='GET', body=null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const r = await fetch(path, opts);
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.detail || r.statusText);
+      return data;
+    }
+
+    async function discover() {
+      const devices = await api('/api/devices/discover');
+      sel.innerHTML = devices.map(d =>
+        `<option value="${d.device_id}" data-platform="${d.platform}">${d.device_id} (${d.platform}${d.model ? ', ' + d.model : ''})</option>`
+      ).join('') || '<option value="">No devices</option>';
+      out.textContent = JSON.stringify(devices, null, 2);
+    }
+
+    async function connectSelected() {
+      const opt = sel.selectedOptions[0];
+      if (!opt?.value) return;
+      const info = await api('/api/devices/connect', 'POST', {
+        device_id: opt.value, platform: opt.dataset.platform || 'demo'
+      });
+      connectedId = opt.value;
+      status.textContent = `Connected: ${connectedId}`;
+      out.textContent = JSON.stringify(info, null, 2);
+    }
+
+    async function runAI() {
+      if (!connectedId) { out.textContent = 'Connect a device first.'; return; }
+      const instruction = document.getElementById('instruction').value.trim();
+      const result = await api(`/api/devices/${connectedId}/ai`, 'POST', { instruction });
+      out.textContent = JSON.stringify(result, null, 2);
+    }
+
+    function quick(cmd) {
+      document.getElementById('instruction').value = cmd;
+      runAI();
+    }
+
+    discover();
+  </script>
+</body>
+</html>
