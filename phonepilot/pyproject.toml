@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phonepilot"
+version = "0.1.0"
+description = "AI-driven mobile device control via ADB"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "aiohttp>=3.8.0",
+    "click>=8.1.0",
+    "fastapi>=0.104.0",
+    "pydantic>=2.5.0",
+    "uvicorn[standard]>=0.24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "httpx>=0.25.0",
+]
+
+[project.scripts]
+phonepilot = "phonepilot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["phonepilot*"]
+
+[tool.setuptools.package-data]
+phonepilot = ["static/*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
